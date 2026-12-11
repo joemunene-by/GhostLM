@@ -1,0 +1,7 @@
+{
+  "n_chunks": 3659,
+  "embedding_dim": 384,
+  "embedder": "BAAI/bge-small-en-v1.5",
+  "chunk_tokens": 256,
+  "corpus": "data/processed/train.jsonl"
+}

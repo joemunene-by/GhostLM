@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+*.pyo
+.venv*/
+.DS_Store
+wandb/
+
+# Model checkpoints live on Hugging Face, not in git (too large)
+checkpoints/
+*.pt
+*.ckpt
+*.safetensors
+
+# Download caches (regenerable by the collectors)
+data/raw/.mitre_stix_bundle.json
+data/raw/.cwe_xml.zip
+*.xml.zip
