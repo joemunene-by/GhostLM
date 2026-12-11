@@ -35,15 +35,14 @@
     -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
   }
   ::selection { background: var(--signal-soft); }
-  .app { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 1px; height: 100vh; background: var(--border); }
-  .panel { background: var(--bg); display: flex; flex-direction: column; min-height: 0; }
+  .shell { display: flex; flex-direction: column; height: 100vh; }
 
-  /* ---- sidebar ---- */
-  .side { padding: 18px 14px; gap: 15px; }
-  .brand { display: flex; align-items: center; gap: 10px; padding: 2px 4px; }
+  /* ---- command header: the query bar is the hero ---- */
+  .topbar { display: flex; align-items: center; gap: 16px; padding: 10px 16px; border-bottom: 1px solid var(--border); background: var(--surface-1); }
+  .brand { display: flex; align-items: center; gap: 10px; flex: none; }
   .brand .ghost { width: 22px; height: 24px; color: var(--text); flex: none; }
-  .brand .name { font-weight: 600; font-size: 17px; letter-spacing: -0.01em; color: var(--text); }
-  .brand .tag { font: 500 10px/1 var(--mono); color: var(--signal); border: 1px solid var(--signal-soft); background: var(--signal-soft); padding: 3px 5px; border-radius: 5px; margin-left: 2px; }
+  .brand .name { font-weight: 600; font-size: 16px; letter-spacing: -0.01em; color: var(--text); }
+  .brand .tag { font: 500 10px/1 var(--mono); color: var(--signal); border: 1px solid var(--signal-soft); background: var(--signal-soft); padding: 3px 5px; border-radius: 5px; }
   .ghost { display: block; overflow: visible; }
   .ghost rect { fill: currentColor; }
   .ghost .lid { opacity: 0; }
@@ -55,6 +54,13 @@
   @keyframes lids { 0%, 94%, 100% { opacity: 0; } 96%, 98% { opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { .ghost, .ghost * { animation: none !important; } }
 
+  .cmd { flex: 1; max-width: 680px; display: flex; align-items: flex-end; gap: 8px; background: var(--input-bg); border: 1px solid var(--border-2); border-radius: var(--r-md); padding: 5px 5px 5px 12px; transition: border-color .16s; }
+  .cmd:focus-within { border-color: var(--focus); }
+  .cmd .ic { color: var(--text-3); flex: none; margin-bottom: 8px; }
+  .cmd textarea { flex: 1; resize: none; border: 0; outline: 0; background: transparent; color: var(--text); font: 14.5px/1.5 var(--sans); max-height: 104px; padding: 7px 0; }
+  .cmd textarea::placeholder { color: var(--faint); }
+  #model { flex: none; margin-left: auto; width: auto; min-width: 150px; max-width: 220px; }
+
   button, select {
     font: 500 13.5px/1.2 var(--sans); color: var(--text); background: var(--surface-2);
     border: 1px solid var(--border); border-radius: var(--r-sm); padding: 9px 13px; cursor: pointer;
@@ -65,55 +71,61 @@
   button:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
   button.primary { background: var(--signal); color: #1a1205; border-color: transparent; font-weight: 700; }
   button.primary:hover { background: var(--signal-bright); }
+  #send { align-self: stretch; padding: 0 16px; }
   #new { width: 100%; display: flex; align-items: center; justify-content: center; gap: 7px; }
   #new::before { content: "+"; font-size: 16px; line-height: 1; margin-top: -1px; }
-  select { width: 100%; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23a2abb7' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+  select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23a2abb7' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
   .label { color: var(--text-3); font: 500 10px/1 var(--mono); text-transform: uppercase; letter-spacing: .14em; }
+
+  /* ---- body: log rail + canvas ---- */
+  .body { flex: 1; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 1px; background: var(--border); min-height: 0; }
+  .rail { background: var(--bg); display: flex; flex-direction: column; gap: 13px; padding: 15px 12px; min-height: 0; }
+  .chats-head { display: flex; align-items: center; justify-content: space-between; padding: 0 4px; }
   .chats { overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 1px; margin: 0 -4px; min-height: 40px; }
-  .chat-item { padding: 8px 10px; border-radius: var(--r-sm); cursor: pointer; color: var(--text-2); font-size: 13.5px;
+  .chat-item { padding: 7px 10px; border-radius: var(--r-sm); cursor: pointer; color: var(--text-2); font-size: 13px;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background .16s, color .16s;
     display: flex; align-items: center; gap: 7px; }
+  .chat-item::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: var(--faint); flex: none; transition: background .16s; }
   .chat-item:hover { background: var(--surface-2); color: var(--text); }
-  .chat-item.active { background: var(--surface-2); color: var(--text); box-shadow: inset 2px 0 0 var(--signal); }
+  .chat-item.active { background: var(--surface-2); color: var(--text); }
+  .chat-item.active::before { background: var(--signal); }
   .chat-item .title { flex: 1; overflow: hidden; text-overflow: ellipsis; }
-  .chat-item .del { flex: none; width: 21px; height: 21px; border: 0; border-radius: 6px; background: transparent;
-    color: var(--faint); font-size: 15px; line-height: 1; cursor: pointer; opacity: 0; padding: 0;
+  .chat-item .del { flex: none; width: 20px; height: 20px; border: 0; border-radius: 6px; background: transparent;
+    color: var(--faint); font-size: 14px; line-height: 1; cursor: pointer; opacity: 0; padding: 0;
     display: flex; align-items: center; justify-content: center; transition: opacity .16s, background .16s, color .16s; }
   .chat-item:hover .del, .chat-item.active .del, .chat-item .del:focus-visible { opacity: 1; }
   .chat-item .del:hover { background: var(--signal-soft); color: var(--signal-bright); }
-  .chats-head { display: flex; align-items: center; justify-content: space-between; padding: 0 4px; }
-  .linkish { border: 0; background: transparent; color: var(--faint); font-size: 11px; letter-spacing: .03em; cursor: pointer;
-    padding: 2px 4px; border-radius: 6px; transition: color .16s; }
+  .linkish { border: 0; background: transparent; color: var(--faint); font-size: 11px; letter-spacing: .03em; cursor: pointer; padding: 2px 4px; border-radius: 6px; transition: color .16s; }
   .linkish:hover { color: var(--signal-bright); background: transparent; }
   @media (hover: none) { .chat-item .del { opacity: 1; } }
-  .model-desc { color: var(--text-3); font-size: 12px; line-height: 1.5; margin-top: 7px; padding: 0 2px; }
-  .field { display: flex; flex-direction: column; gap: 8px; padding: 0 2px; }
-  .toggle { display: flex; align-items: center; justify-content: space-between; font-size: 13.5px; color: var(--text-2); padding: 0 2px; }
-  .switch { width: 36px; height: 21px; border-radius: 99px; background: var(--input-bg); border: 1px solid var(--border-2); position: relative; cursor: pointer; transition: background .2s; }
-  .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%; background: var(--text-3); transition: transform .22s cubic-bezier(0.23,1,0.32,1), background .22s; }
-  .switch.on { background: var(--signal); border-color: transparent; } .switch.on::after { transform: translateX(15px); background: #1a1205; }
-  .train { border-top: 1px solid var(--border); padding: 13px 2px 0; font-size: 12.5px; color: var(--text-2); }
+  .railfoot { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
+  .model-desc { color: var(--text-3); font-size: 11.5px; line-height: 1.5; padding: 0 4px; }
+  .train { border-top: 1px solid var(--border); padding: 12px 4px 0; font-size: 12px; color: var(--text-2); }
   .train b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; font-family: var(--mono); }
-  .bar { height: 3px; border-radius: 99px; background: var(--input-bg); overflow: hidden; margin: 9px 0; }
+  .bar { height: 3px; border-radius: 99px; background: var(--input-bg); overflow: hidden; margin: 8px 0; }
   .bar > div { height: 100%; background: var(--signal); transition: width .8s ease; }
 
-  /* ---- main: one focused reading column ---- */
-  .main { position: relative; }
-  .messages { flex: 1; overflow-y: auto; padding: 32px clamp(18px, 7vw, 40px) 10px; scroll-behavior: smooth; }
+  .canvas { background: var(--bg); position: relative; display: flex; flex-direction: column; min-height: 0; }
+  .messages { flex: 1; overflow-y: auto; padding: 30px clamp(18px, 6vw, 48px) 36px; scroll-behavior: smooth; }
+  .thread { max-width: 760px; margin: 0 auto; }
   .empty { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px; }
-  .empty h1 { font-family: var(--serif); color: var(--text); font-size: 33px; font-weight: 500; letter-spacing: -0.01em; margin: 2px 0 0; text-wrap: balance; }
+  .empty h1 { font-family: var(--serif); color: var(--text); font-size: 32px; font-weight: 500; letter-spacing: -0.01em; margin: 2px 0 0; text-wrap: balance; }
   .empty .sub { max-width: 440px; text-wrap: balance; color: var(--text-3); font-size: 14px; }
-  .suggest { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px; max-width: 540px; }
+  .empty .up { color: var(--text-3); font: 500 10px/1 var(--mono); text-transform: uppercase; letter-spacing: .14em; display: flex; align-items: center; gap: 7px; }
+  .empty .up::before { content: "↑"; color: var(--signal); font-size: 13px; }
+  .suggest { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 8px; max-width: 540px; }
   .suggest button { font: 400 13px/1 var(--mono); color: var(--text-2); background: transparent; border-color: var(--border-2); border-radius: 99px; padding: 8px 13px; }
   .suggest button:hover { color: var(--signal-bright); border-color: var(--signal-soft); background: var(--signal-soft); }
-  .thread { max-width: 740px; margin: 0 auto; }
-  .msg { margin: 0 0 30px; animation: rise .3s cubic-bezier(0.23,1,0.32,1) both; }
+
+  .msg { margin: 0 0 32px; animation: rise .3s cubic-bezier(0.23,1,0.32,1) both; }
+  .msg:last-child { margin-bottom: 4px; }
   @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { .msg { animation: none; } }
+  /* the query reads as a briefing title, not a chat bubble */
+  .msg.user { display: flex; align-items: baseline; gap: 10px; margin-bottom: 14px; }
+  .msg.user .q-mark { font: 500 11px/1.4 var(--mono); color: var(--signal); flex: none; }
+  .msg.user .bubble { font-family: var(--serif); font-size: 21px; font-weight: 500; line-height: 1.3; color: var(--text); letter-spacing: -0.01em; }
   .who { font: 500 10px/1 var(--mono); color: var(--text-3); margin-bottom: 9px; letter-spacing: .14em; text-transform: uppercase; display: flex; align-items: center; gap: 7px; }
-  .user { display: flex; flex-direction: column; align-items: flex-end; }
-  .user .who { display: none; }
-  .user .bubble { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-md); padding: 10px 15px; display: inline-block; max-width: 85%; color: var(--text); font-size: 14.5px; }
   .assistant .bubble { font-family: var(--serif); font-size: 16px; line-height: 1.75; color: var(--text); white-space: pre-wrap; word-wrap: break-word; }
   .cite { display: inline-flex; align-items: center; justify-content: center; min-width: 15px; height: 15px; padding: 0 2px; margin: 0 1px;
     font: 500 10px/1 var(--mono); border-radius: 3px; background: var(--signal-soft); color: var(--signal-bright); cursor: pointer; vertical-align: 5px; transition: background .14s, color .14s; }
@@ -138,15 +150,13 @@
   details.attempt summary:hover { color: var(--text-2); }
   details.attempt .bubble { margin-top: 10px; color: var(--text-2); font-size: 15px; }
   .error { color: var(--text); background: rgba(214,106,90,0.12); border: 1px solid rgba(214,106,90,0.3); padding: 9px 12px; border-radius: var(--r-sm); font-size: 13px; }
-
-  /* evidence folded away under each answer, closed by default */
   details.evidence { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px; }
   details.evidence summary { color: var(--text-3); font: 500 10px/1 var(--mono); letter-spacing: .13em; text-transform: uppercase; display: flex; align-items: center; gap: 8px; padding: 2px 0; }
   details.evidence summary::before { content: "›"; color: var(--faint); transition: transform .15s; display: inline-block; }
   details.evidence[open] summary::before { transform: rotate(90deg); }
   details.evidence summary:hover { color: var(--text-2); }
   .ev-list { margin-top: 8px; display: flex; flex-direction: column; }
-  .src { padding: 11px 0; cursor: pointer; border-top: 1px solid var(--border); transition: opacity .18s; }
+  .src { padding: 11px 0; cursor: pointer; border-top: 1px solid var(--border); }
   .src:first-child { border-top: 0; }
   .src:hover .src-text { color: var(--text); }
   .src.flash { background: var(--signal-soft); border-radius: var(--r-sm); margin: 0 -10px; padding: 11px 10px; }
@@ -158,58 +168,45 @@
   .src-text { font-size: 12.5px; line-height: 1.55; color: var(--text-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; transition: color .18s; }
   .src.open .src-text { -webkit-line-clamp: unset; }
 
-  .composer { padding: 10px clamp(18px, 7vw, 40px) 16px; }
-  .box { max-width: 740px; margin: 0 auto; display: flex; gap: 9px; align-items: flex-end; background: var(--input-bg); border: 1px solid var(--border-2); border-radius: var(--r-lg); padding: 7px 7px 7px 15px; transition: border-color .16s; }
-  .box:focus-within { border-color: var(--focus); }
-  textarea { flex: 1; resize: none; border: 0; outline: 0; background: transparent; color: var(--text); font: 15px/1.5 var(--sans); max-height: 180px; padding: 9px 0; }
-  textarea::placeholder { color: var(--faint); }
-  #send { align-self: stretch; padding: 0 19px; }
-  .hint { max-width: 740px; margin: 10px auto 0; color: var(--faint); font-size: 12px; text-align: center; text-wrap: balance; }
-
   .menu { display: none; }
-  @media (max-width: 760px) {
-    .app { grid-template-columns: 1fr; gap: 0; }
-    .side { display: none; } .side.show { display: flex; position: fixed; inset: 0; z-index: 6; }
-    .menu { display: inline-flex; padding: 8px 11px; }
-    .topbar { display: flex !important; }
-    .messages { padding: 20px 16px 8px; }
-    .composer { padding: 10px 16px 14px; }
-    .msg { margin-bottom: 22px; }
+  @media (max-width: 820px) {
+    .topbar { flex-wrap: wrap; gap: 10px; }
+    .brand { order: 1; }
+    #model { order: 2; min-width: 0; }
+    .menu { display: inline-flex; order: 3; padding: 8px 11px; }
+    .cmd { order: 4; flex-basis: 100%; max-width: none; }
+    .body { grid-template-columns: 1fr; gap: 0; }
+    .rail { display: none; } .rail.show { display: flex; position: fixed; inset: 0; z-index: 6; }
+    .messages { padding: 22px 16px 28px; }
   }
-  .topbar { display: none; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--border); background: var(--surface-1); }
-  .topbar .name { font-weight: 600; }
 </style>
 </head>
 <body>
-<div class="app">
-  <aside class="panel side" id="side">
-    <div class="brand"><span data-ghost="mark"></span><span class="name">GhostLM</span><span class="tag">349M</span><button class="menu" style="margin-left:auto" onclick="toggle('side')">Close</button></div>
-    <button class="primary" id="new">New chat</button>
-    <div class="chats-head"><div class="label">Chats</div><button class="linkish" id="clear" hidden></button></div>
-    <div class="chats" id="chats"></div>
-    <div class="field">
-      <div class="label">Model</div>
-      <select id="model"></select>
-      <div class="model-desc" id="modelDesc"></div>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand"><span data-ghost="mark"></span><span class="name">GhostLM</span><span class="tag">349M</span></div>
+    <div class="cmd">
+      <svg class="ic" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.5"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <textarea id="input" rows="1" placeholder="Search a CVE, an ATT&CK technique, a CWE, or a concept..."></textarea>
+      <button class="primary" id="send">Ask</button>
     </div>
-    <div class="train" id="train"></div>
-  </aside>
-
-  <main class="panel main">
-    <div class="topbar">
-      <button class="menu" onclick="toggle('side')">Chats</button>
-      <span class="brand"><span class="name">GhostLM</span></span>
-      <span style="width:52px"></span>
-    </div>
-    <div class="messages" id="messages"></div>
-    <div class="composer">
-      <div class="box">
-        <textarea id="input" rows="1" placeholder="Ask about a CVE, an ATT&CK technique, a CWE, a concept, some code..."></textarea>
-        <button class="primary" id="send">Send</button>
+    <select id="model"></select>
+    <button class="menu" onclick="toggle('side')">Log</button>
+  </header>
+  <div class="body">
+    <aside class="rail" id="side">
+      <button class="primary" id="new">New</button>
+      <div class="chats-head"><div class="label">Log</div><button class="linkish" id="clear" hidden></button></div>
+      <div class="chats" id="chats"></div>
+      <div class="railfoot">
+        <div class="model-desc" id="modelDesc"></div>
+        <div class="train" id="train"></div>
       </div>
-      <div class="hint">GhostLM is small and still training, so check what it says. Grounded answers cite their sources.</div>
-    </div>
-  </main>
+    </aside>
+    <main class="canvas">
+      <div class="messages" id="messages"></div>
+    </main>
+  </div>
 </div>
 <script>
 const $ = id => document.getElementById(id);
@@ -231,7 +228,6 @@ function srcRow(s, n) {
     <div class="src-text">${esc(s.text)}</div></div>`;
 }
 
-// Sources fold into a closed disclosure under their own answer; the clean answer leads.
 function fillEvidence(msg, list) {
   const det = msg && msg.querySelector(".evidence");
   if (!det) return;
@@ -267,7 +263,8 @@ document.querySelectorAll("[data-ghost]").forEach(el => { el.outerHTML = ghostSv
 function emptyState() {
   const ideas = ["What is CVE-2021-44228?", "Explain ATT&CK T1059.001", "How does pentesting work?", "What is CWE-79?"];
   $("messages").innerHTML = `<div class="empty">${ghostSvg("hero")}<h1>What do you need to know?</h1><div class="sub">A from-scratch security model that answers grounded in CVE, ATT&CK, CWE and OWASP sources, with citations.</div>
-    <div class="suggest">${ideas.map(q => `<button onclick="ask(this.textContent)">${q}</button>`).join("")}</div></div>`;
+    <div class="suggest">${ideas.map(q => `<button onclick="ask(this.textContent)">${q}</button>`).join("")}</div>
+    <div class="up">Ask in the bar above</div></div>`;
 }
 
 function factsHtml(facts, label) {
@@ -281,14 +278,13 @@ const ATTEMPT = '<details class="attempt"><summary>GhostLM\'s own attempt (exper
 const EVIDENCE = '<details class="evidence" hidden><summary>Sources · <span class="ev-n">0</span></summary><div class="ev-list"></div></details>';
 
 function addMessage(role, html, tools, facts, notice, factsLabel) {
-  if ($("messages").querySelector(".empty")) $("messages").innerHTML = '<div class="thread" id="thread"></div>';
   let thread = $("thread");
   if (!thread) { $("messages").innerHTML = '<div class="thread" id="thread"></div>'; thread = $("thread"); }
   const el = document.createElement("div");
   el.className = "msg " + role;
   const chips = tools && tools.length ? `<div class="tools">${tools.map(t => `<span class="chip">${esc(t.name)} ${esc(t.detail)}</span>`).join("")}</div>` : "";
   if (role === "user") {
-    el.innerHTML = `<div class="who">You</div><div class="bubble">${html}</div>`;
+    el.innerHTML = `<span class="q-mark">&gt;</span><div class="bubble">${html}</div>`;
   } else {
     const note = notice ? `<div class="notice">${esc(notice)}</div>` : "";
     const attempt = html === null ? "" : ATTEMPT;
@@ -304,9 +300,9 @@ async function loadChats() {
   const list = await (await fetch("/api/chats")).json();
   const others = list.filter(c => c.id !== chatId).length;
   $("clear").hidden = !others;
-  $("clear").textContent = chatId && others < list.length ? "Delete others" : "Delete all";
+  $("clear").textContent = chatId && others < list.length ? "Clear others" : "Clear all";
   $("chats").innerHTML = list.map(c => `<div class="chat-item ${c.id === chatId ? "active" : ""}" data-id="${c.id}" title="${esc(c.title)}"><span class="title">${esc(c.title)}</span><button class="del" title="Delete this chat" aria-label="Delete chat">&times;</button></div>`).join("")
-    || '<div class="model-desc" style="padding:0 6px">No chats yet.</div>';
+    || '<div class="model-desc" style="padding:0 6px">No history yet.</div>';
   $("chats").querySelectorAll(".chat-item").forEach(el => {
     el.onclick = () => openChat(el.dataset.id);
     el.querySelector(".del").onclick = e => { e.stopPropagation(); deleteChat(el.dataset.id, el.title); };
@@ -323,9 +319,9 @@ async function deleteChat(id, title) {
 }
 
 async function deleteOthers() {
-  const keeping = chatId && $("clear").textContent === "Delete others";
+  const keeping = chatId && $("clear").textContent === "Clear others";
   const n = $("chats").querySelectorAll(".chat-item").length - (keeping ? 1 : 0);
-  const what = keeping ? `the ${n} other chat${n === 1 ? "" : "s"}` : `all ${n} chat${n === 1 ? "" : "s"}`;
+  const what = keeping ? `the ${n} other item${n === 1 ? "" : "s"}` : `all ${n} item${n === 1 ? "" : "s"}`;
   if (!confirm(`Delete ${what}? This can't be undone.`)) return;
   await fetch("/api/chats" + (keeping ? "?keep=" + chatId : ""), { method: "DELETE" });
   if (!keeping) resetView();
@@ -358,6 +354,7 @@ async function ask(text) {
   text = (text ?? $("input").value).trim();
   if (!text || busy) return;
   busy = true; $("send").disabled = true; $("input").value = ""; grow();
+  if ($("messages").querySelector(".empty")) $("messages").innerHTML = '<div class="thread" id="thread"></div>';
   addMessage("user", esc(text));
   const msg = addMessage("assistant", '<span class="caret"></span>');
   msg.querySelector(".ghost").classList.add("live");
@@ -397,11 +394,11 @@ async function ask(text) {
   busy = false; $("send").disabled = false; loadChats(); loadModels();
 }
 
-function grow() { const t = $("input"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 180) + "px"; }
+function grow() { const t = $("input"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 104) + "px"; }
 $("input").addEventListener("input", grow);
 $("input").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(); } });
 $("send").onclick = () => ask();
-$("new").onclick = () => { resetView(); loadChats(); $("side").classList.remove("show"); };
+$("new").onclick = () => { resetView(); loadChats(); $("side").classList.remove("show"); $("input").focus(); };
 $("clear").onclick = deleteOthers;
 
 async function training() {
