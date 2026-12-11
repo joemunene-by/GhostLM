@@ -29,8 +29,11 @@ STOP_STRINGS = ("\nQuestion:", "\n\nQuestion", "<|ghost_eos|>")
 MIN_DENSE_SCORE = 0.72
 CODE_LABEL = "What the code does (read from the code itself)"
 MIN_SENTENCE_SCORE = 0.6
-SMALL_TALK = re.compile(r"^(hi|hey|hello|yo|sup|thanks|thank you|ok|okay|cool|nice|bye|good (morning|evening|night))\b",
-                        re.I)
+SMALL_TALK = re.compile(
+    r"^(hi|hey|hello|hiya|yo|sup|howdy|thanks|thank you|ok|okay|cool|nice|bye|"
+    r"good (morning|afternoon|evening|night))"
+    r"( (there|all|everyone|ghost|ghostlm|thanks|again))?[\s!.,?]*$",
+    re.I)
 INTRO = ("Hi, I'm GhostLM. Ask me about a CVE, an ATT&CK technique, a CWE, or a security concept "
          "and I'll answer from my sources.")
 
@@ -154,8 +157,9 @@ def key_facts(passages: List[dict], max_sentences: int = 2) -> List[dict]:
 
 
 def is_small_talk(message: str) -> bool:
-    words = message.split()
-    return not extract_ids(message) and (len(words) <= 2 or bool(SMALL_TALK.match(message.strip())))
+    # Only a message that is nothing but a greeting. A short query like "xss" or a
+    # greeting-prefixed question ("hi, what is phishing?") must still reach retrieval.
+    return not extract_ids(message) and bool(SMALL_TALK.match(message.strip()))
 
 
 def best_sentences(question: str, passages: List[dict], embed, k: int = 3) -> List[dict]:
@@ -250,8 +254,16 @@ class Engine:
 
     def retrieve(self, question: str, k: int = 4) -> List[dict]:
         r = self.retriever
-        hits = r.search(question, k=k) if r else []
-        return [h for h in hits if h["match"] == "id" or h["score"] >= MIN_DENSE_SCORE]
+        if not r:
+            return []
+        hits = r.search(question, k=k)
+        ids = extract_ids(question)
+        if ids:
+            # An ID question is answered only by chunks that ARE that ID; dense neighbours
+            # (other CVEs that merely score high) would be cited as if they answered it.
+            wanted = {i.upper() for i in ids}
+            return [h for h in hits if h["match"] == "id" and str(h["ref"]).upper() in wanted]
+        return [h for h in hits if h["score"] >= MIN_DENSE_SCORE]
 
     def stream_answer(self, question: str, model_key: str, history: List[dict], use_retrieval: bool = True,
                       temperature: float = 0.7) -> Iterator[dict]:
@@ -279,6 +291,12 @@ class Engine:
             yield {"type": "sources", "passages": [
                 {"source": p["source"], "ref": p["ref"], "match": p["match"],
                  "score": round(p["score"], 3), "text": _trim(p["text"], 900)} for p in passages]}
+
+            if use_retrieval and not code and extract_ids(question) and not passages:
+                text = f"I have no record of {', '.join(extract_ids(question))} in my sources."
+                yield {"type": "notice", "text": text}
+                yield {"type": "done", "answer": text, "model": None, "facts": []}
+                return
 
             facts = key_facts(passages)
             if passages and self.retriever is not None:
