@@ -10,11 +10,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Spectral:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   :root {
-    /* cool graphite, stepped by lightness */
     --bg: #0a0c0f; --surface-1: #0f1318; --surface-2: #161b21; --surface-3: #1c222a; --input-bg: #080a0d;
-    /* cool off-white text, four tiers */
     --text: #e9edf2; --text-2: #a2abb7; --text-3: #6d7682; --faint: #4c545f;
-    /* the one signal: amber */
     --signal: #e3a74a; --signal-bright: #f2bd6b; --signal-soft: rgba(227,167,74,0.13);
     --danger: #d66a5a;
     --border: rgba(222,230,242,0.07); --border-2: rgba(222,230,242,0.13); --focus: rgba(227,167,74,0.55);
@@ -38,19 +35,19 @@
     -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
   }
   ::selection { background: var(--signal-soft); }
-  .app { display: grid; grid-template-columns: 258px minmax(0, 1fr) 340px; gap: 1px; height: 100vh; background: var(--border); }
+  .app { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 1px; height: 100vh; background: var(--border); }
   .panel { background: var(--bg); display: flex; flex-direction: column; min-height: 0; }
 
-  /* ---- sidebar: same canvas as main, distinguished by a hairline, not a colour block ---- */
+  /* ---- sidebar ---- */
   .side { padding: 18px 14px; gap: 15px; }
   .brand { display: flex; align-items: center; gap: 10px; padding: 2px 4px; }
   .brand .ghost { width: 22px; height: 24px; color: var(--text); flex: none; }
   .brand .name { font-weight: 600; font-size: 17px; letter-spacing: -0.01em; color: var(--text); }
-  .brand .tag { font: 500 10px/1 var(--mono); color: var(--signal); border: 1px solid var(--signal-soft); background: var(--signal-soft); padding: 3px 5px; border-radius: 5px; margin-left: 2px; letter-spacing: 0; }
+  .brand .tag { font: 500 10px/1 var(--mono); color: var(--signal); border: 1px solid var(--signal-soft); background: var(--signal-soft); padding: 3px 5px; border-radius: 5px; margin-left: 2px; }
   .ghost { display: block; overflow: visible; }
   .ghost rect { fill: currentColor; }
   .ghost .lid { opacity: 0; }
-  .ghost.hero { width: 54px; height: 59px; color: var(--text); }
+  .ghost.hero { width: 52px; height: 57px; color: var(--text); }
   .ghost.hero .lid, .ghost.live .lid { animation: lids 5.2s linear infinite; }
   .ghost.tiny { width: 12px; height: 13px; color: var(--signal); }
   .ghost.live { animation: bob 1s ease-in-out infinite; }
@@ -72,7 +69,7 @@
   #new::before { content: "+"; font-size: 16px; line-height: 1; margin-top: -1px; }
   select { width: 100%; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23a2abb7' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
   .label { color: var(--text-3); font: 500 10px/1 var(--mono); text-transform: uppercase; letter-spacing: .14em; }
-  .chats { overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 1px; margin: 0 -4px; }
+  .chats { overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 1px; margin: 0 -4px; min-height: 40px; }
   .chat-item { padding: 8px 10px; border-radius: var(--r-sm); cursor: pointer; color: var(--text-2); font-size: 13.5px;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background .16s, color .16s;
     display: flex; align-items: center; gap: 7px; }
@@ -95,24 +92,29 @@
   .switch { width: 36px; height: 21px; border-radius: 99px; background: var(--input-bg); border: 1px solid var(--border-2); position: relative; cursor: pointer; transition: background .2s; }
   .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%; background: var(--text-3); transition: transform .22s cubic-bezier(0.23,1,0.32,1), background .22s; }
   .switch.on { background: var(--signal); border-color: transparent; } .switch.on::after { transform: translateX(15px); background: #1a1205; }
+  .train { border-top: 1px solid var(--border); padding: 13px 2px 0; font-size: 12.5px; color: var(--text-2); }
+  .train b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; font-family: var(--mono); }
+  .bar { height: 3px; border-radius: 99px; background: var(--input-bg); overflow: hidden; margin: 9px 0; }
+  .bar > div { height: 100%; background: var(--signal); transition: width .8s ease; }
 
-  /* ---- main column ---- */
+  /* ---- main: one focused reading column ---- */
   .main { position: relative; }
-  .messages { flex: 1; overflow-y: auto; padding: 30px clamp(18px, 6vw, 72px) 8px; scroll-behavior: smooth; }
+  .messages { flex: 1; overflow-y: auto; padding: 32px clamp(18px, 7vw, 40px) 10px; scroll-behavior: smooth; }
   .empty { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px; }
-  .empty .ghost.hero { margin-bottom: 2px; }
-  .empty h1 { font-family: var(--serif); color: var(--text); font-size: 32px; font-weight: 500; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
-  .empty .sub { max-width: 430px; text-wrap: balance; color: var(--text-3); font-size: 14px; }
+  .empty h1 { font-family: var(--serif); color: var(--text); font-size: 33px; font-weight: 500; letter-spacing: -0.01em; margin: 2px 0 0; text-wrap: balance; }
+  .empty .sub { max-width: 440px; text-wrap: balance; color: var(--text-3); font-size: 14px; }
   .suggest { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px; max-width: 540px; }
   .suggest button { font: 400 13px/1 var(--mono); color: var(--text-2); background: transparent; border-color: var(--border-2); border-radius: 99px; padding: 8px 13px; }
   .suggest button:hover { color: var(--signal-bright); border-color: var(--signal-soft); background: var(--signal-soft); }
-  .msg { max-width: 720px; margin: 0 auto 28px; animation: rise .3s cubic-bezier(0.23,1,0.32,1) both; }
+  .thread { max-width: 740px; margin: 0 auto; }
+  .msg { margin: 0 0 30px; animation: rise .3s cubic-bezier(0.23,1,0.32,1) both; }
   @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { .msg { animation: none; } }
   .who { font: 500 10px/1 var(--mono); color: var(--text-3); margin-bottom: 9px; letter-spacing: .14em; text-transform: uppercase; display: flex; align-items: center; gap: 7px; }
-  .user .bubble { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-md); padding: 11px 15px; display: inline-block; max-width: 100%; color: var(--text); }
+  .user { display: flex; flex-direction: column; align-items: flex-end; }
+  .user .who { display: none; }
+  .user .bubble { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-md); padding: 10px 15px; display: inline-block; max-width: 85%; color: var(--text); font-size: 14.5px; }
   .assistant .bubble { font-family: var(--serif); font-size: 16px; line-height: 1.75; color: var(--text); white-space: pre-wrap; word-wrap: break-word; }
-  /* citations as footnote-style superscript amber numerals */
   .cite { display: inline-flex; align-items: center; justify-content: center; min-width: 15px; height: 15px; padding: 0 2px; margin: 0 1px;
     font: 500 10px/1 var(--mono); border-radius: 3px; background: var(--signal-soft); color: var(--signal-bright); cursor: pointer; vertical-align: 5px; transition: background .14s, color .14s; }
   .cite:hover { background: var(--signal); color: #1a1205; }
@@ -120,54 +122,51 @@
   .chip { font: 400 11.5px/1 var(--mono); color: var(--text-2); padding: 5px 9px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-1); }
   .caret { display: inline-block; width: 2px; height: 17px; background: var(--signal); vertical-align: -3px; margin-left: 2px; animation: blink 1.05s steps(2) infinite; }
   @keyframes blink { 50% { opacity: 0; } }
-  /* the answer brief: a header rule + serif body, evidence treated as apparatus */
-  .facts { margin-bottom: 14px; }
+  .facts { margin-bottom: 4px; }
   .facts .label { display: flex; align-items: center; gap: 10px; color: var(--signal); margin-bottom: 12px; }
   .facts .label::after { content: ""; flex: 1; height: 1px; background: var(--border-2); }
   .fact { font-family: var(--serif); font-size: 16px; line-height: 1.72; color: var(--text); margin: 9px 0; padding-left: 15px; position: relative; }
-  .fact::before { content: ""; position: absolute; left: 0; top: 11px; width: 5px; height: 5px; border-radius: 50%; background: var(--signal); opacity: .6; }
+  .fact::before { content: ""; position: absolute; left: 0; top: 11px; width: 5px; height: 5px; border-radius: 50%; background: var(--signal); opacity: .55; }
   .fact code { font-family: var(--mono); font-size: .84em; background: var(--input-bg); padding: 1px 5px; border-radius: 4px; }
-  .notice { color: var(--text-2); margin-bottom: 10px; font-size: 14px; }
+  .notice { color: var(--text-2); margin-bottom: 6px; font-size: 15px; }
   details.attempt { margin-top: 10px; }
-  details.attempt summary { cursor: pointer; color: var(--text-3); font: 400 12px/1 var(--mono); letter-spacing: .02em; list-style: none; width: fit-content; }
-  details.attempt summary::-webkit-details-marker { display: none; }
-  details.attempt summary::before { content: "› "; color: var(--faint); display: inline-block; transition: transform .15s; }
+  details.attempt summary, details.evidence summary { cursor: pointer; list-style: none; width: fit-content; }
+  details.attempt summary::-webkit-details-marker, details.evidence summary::-webkit-details-marker { display: none; }
+  details.attempt summary { color: var(--text-3); font: 400 12px/1 var(--mono); letter-spacing: .02em; }
+  details.attempt summary::before { content: "› "; color: var(--faint); }
   details.attempt[open] summary::before { content: "⌄ "; }
   details.attempt summary:hover { color: var(--text-2); }
   details.attempt .bubble { margin-top: 10px; color: var(--text-2); font-size: 15px; }
   .error { color: var(--text); background: rgba(214,106,90,0.12); border: 1px solid rgba(214,106,90,0.3); padding: 9px 12px; border-radius: var(--r-sm); font-size: 13px; }
 
-  .composer { padding: 10px clamp(18px, 6vw, 72px) 16px; }
-  .box { max-width: 720px; margin: 0 auto; display: flex; gap: 9px; align-items: flex-end; background: var(--input-bg); border: 1px solid var(--border-2); border-radius: var(--r-lg); padding: 7px 7px 7px 15px; transition: border-color .16s; }
-  .box:focus-within { border-color: var(--focus); }
-  textarea { flex: 1; resize: none; border: 0; outline: 0; background: transparent; color: var(--text); font: 15px/1.5 var(--sans); max-height: 180px; padding: 9px 0; }
-  textarea::placeholder { color: var(--faint); }
-  #send { align-self: stretch; padding: 0 19px; }
-  .hint { max-width: 720px; margin: 10px auto 0; color: var(--faint); font-size: 12px; text-align: center; text-wrap: balance; }
-
-  /* ---- evidence rail: a dossier index, hairline rows, no nested boxes ---- */
-  .sources { padding: 18px 0 18px; overflow-y: auto; background: var(--surface-1); }
-  .sources > .label { padding: 0 16px 14px; display: flex; align-items: center; justify-content: space-between; }
-  #sources { display: flex; flex-direction: column; }
-  .src { padding: 13px 16px; cursor: pointer; border-top: 1px solid var(--border); transition: background .18s; }
+  /* evidence folded away under each answer, closed by default */
+  details.evidence { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px; }
+  details.evidence summary { color: var(--text-3); font: 500 10px/1 var(--mono); letter-spacing: .13em; text-transform: uppercase; display: flex; align-items: center; gap: 8px; padding: 2px 0; }
+  details.evidence summary::before { content: "›"; color: var(--faint); transition: transform .15s; display: inline-block; }
+  details.evidence[open] summary::before { transform: rotate(90deg); }
+  details.evidence summary:hover { color: var(--text-2); }
+  .ev-list { margin-top: 8px; display: flex; flex-direction: column; }
+  .src { padding: 11px 0; cursor: pointer; border-top: 1px solid var(--border); transition: opacity .18s; }
   .src:first-child { border-top: 0; }
-  .src:hover { background: var(--surface-2); }
-  .src.flash { background: var(--signal-soft); }
-  .src-head { display: flex; align-items: center; gap: 9px; margin-bottom: 7px; }
+  .src:hover .src-text { color: var(--text); }
+  .src.flash { background: var(--signal-soft); border-radius: var(--r-sm); margin: 0 -10px; padding: 11px 10px; }
+  .src-head { display: flex; align-items: center; gap: 9px; margin-bottom: 6px; }
   .src-ref { display: inline-flex; align-items: center; gap: 8px; color: var(--text); font-weight: 500; font-family: var(--mono); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
   .src-ref .n { display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px; padding: 0 3px; background: var(--signal-soft); color: var(--signal-bright); border-radius: 4px; font-size: 10px; flex: none; }
   .src-match { color: var(--text-3); white-space: nowrap; font: 400 10px/1 var(--mono); text-transform: uppercase; letter-spacing: .06em; }
   .src-match.exact { color: var(--signal); }
-  .src-text { font-size: 12.5px; line-height: 1.55; color: var(--text-2); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  .src-text { font-size: 12.5px; line-height: 1.55; color: var(--text-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; transition: color .18s; }
   .src.open .src-text { -webkit-line-clamp: unset; }
-  .sources-empty { color: var(--text-3); font-size: 13px; line-height: 1.5; padding: 0 16px; }
-  .train { margin-top: auto; border-top: 1px solid var(--border); padding: 14px 16px 0; font-size: 12.5px; color: var(--text-2); }
-  .train b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; font-family: var(--mono); }
-  .bar { height: 3px; border-radius: 99px; background: var(--input-bg); overflow: hidden; margin: 9px 0; }
-  .bar > div { height: 100%; background: var(--signal); transition: width .8s ease; }
-  .menu { display: none; }
 
-  @media (max-width: 1100px) { .app { grid-template-columns: 236px minmax(0, 1fr); } .sources-wrap { display: none; } .sources-wrap.show { display: flex; position: fixed; inset: 0 0 0 auto; width: min(360px, 92vw); z-index: 5; border-left: 1px solid var(--border-2); } }
+  .composer { padding: 10px clamp(18px, 7vw, 40px) 16px; }
+  .box { max-width: 740px; margin: 0 auto; display: flex; gap: 9px; align-items: flex-end; background: var(--input-bg); border: 1px solid var(--border-2); border-radius: var(--r-lg); padding: 7px 7px 7px 15px; transition: border-color .16s; }
+  .box:focus-within { border-color: var(--focus); }
+  textarea { flex: 1; resize: none; border: 0; outline: 0; background: transparent; color: var(--text); font: 15px/1.5 var(--sans); max-height: 180px; padding: 9px 0; }
+  textarea::placeholder { color: var(--faint); }
+  #send { align-self: stretch; padding: 0 19px; }
+  .hint { max-width: 740px; margin: 10px auto 0; color: var(--faint); font-size: 12px; text-align: center; text-wrap: balance; }
+
+  .menu { display: none; }
   @media (max-width: 760px) {
     .app { grid-template-columns: 1fr; gap: 0; }
     .side { display: none; } .side.show { display: flex; position: fixed; inset: 0; z-index: 6; }
@@ -193,14 +192,15 @@
       <select id="model"></select>
       <div class="model-desc" id="modelDesc"></div>
     </div>
-    <div class="toggle">Use sources <div class="switch on" id="rag" role="switch" aria-checked="true"></div></div>
+    <div class="toggle">Ground in sources <div class="switch on" id="rag" role="switch" aria-checked="true"></div></div>
+    <div class="train" id="train"></div>
   </aside>
 
   <main class="panel main">
     <div class="topbar">
       <button class="menu" onclick="toggle('side')">Chats</button>
       <span class="brand"><span class="name">GhostLM</span></span>
-      <button class="menu" onclick="toggle('srcwrap')">Sources</button>
+      <span style="width:52px"></span>
     </div>
     <div class="messages" id="messages"></div>
     <div class="composer">
@@ -208,15 +208,9 @@
         <textarea id="input" rows="1" placeholder="Ask about a CVE, an ATT&CK technique, a CWE, a concept, some code..."></textarea>
         <button class="primary" id="send">Send</button>
       </div>
-      <div class="hint">Answers cite retrieved sources. GhostLM is small and still training, so check what it says against them.</div>
+      <div class="hint">GhostLM is small and still training, so check what it says. Grounded answers cite their sources.</div>
     </div>
   </main>
-
-  <aside class="panel sources sources-wrap" id="srcwrap">
-    <div class="label">Evidence <button class="menu" onclick="toggle('srcwrap')">Close</button></div>
-    <div id="sources"><div class="sources-empty">Retrieved sources for the latest answer appear here.</div></div>
-    <div class="train" id="train"></div>
-  </aside>
 </div>
 <script>
 const $ = id => document.getElementById(id);
@@ -231,24 +225,30 @@ function renderAnswer(text) {
   return esc(text).replace(/\[(\d{1,2})\]/g, (m, n) => `<span class="cite" data-n="${n}">${n}</span>`);
 }
 
-function renderSources(list) {
-  const box = $("sources");
-  if (!list || !list.length) { box.innerHTML = '<div class="sources-empty">No sources were retrieved for this answer.</div>'; return; }
-  box.innerHTML = list.map((s, i) => `
-    <div class="src" id="src-${i + 1}" onclick="this.classList.toggle('open')">
-      <div class="src-head"><span class="src-ref"><span class="n">${i + 1}</span>${esc(String(s.ref || s.source))}</span>
-        <span class="src-match ${s.match === "id" ? "exact" : ""}">${esc(s.source)} · ${s.match === "id" ? "exact" : "similar"}</span></div>
-      <div class="src-text">${esc(s.text)}</div>
-    </div>`).join("");
+function srcRow(s, n) {
+  return `<div class="src" data-n="${n}" onclick="this.classList.toggle('open')">
+    <div class="src-head"><span class="src-ref"><span class="n">${n}</span>${esc(String(s.ref || s.source))}</span>
+      <span class="src-match ${s.match === "id" ? "exact" : ""}">${esc(s.source)} · ${s.match === "id" ? "exact" : "similar"}</span></div>
+    <div class="src-text">${esc(s.text)}</div></div>`;
 }
 
-function flash(n) {
-  const el = $("src-" + n); if (!el) return;
-  if (window.innerWidth <= 1100) $("srcwrap").classList.add("show");
-  el.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1200);
+// Sources fold into a closed disclosure under their own answer; the clean answer leads.
+function fillEvidence(msg, list) {
+  const det = msg && msg.querySelector(".evidence");
+  if (!det) return;
+  if (!list || !list.length) { det.hidden = true; return; }
+  det.hidden = false;
+  det.querySelector(".ev-n").textContent = list.length;
+  det.querySelector(".ev-list").innerHTML = list.map((s, i) => srcRow(s, i + 1)).join("");
 }
-document.addEventListener("click", e => { if (e.target.classList.contains("cite")) flash(e.target.dataset.n); });
+
+document.addEventListener("click", e => {
+  const c = e.target.closest(".cite"); if (!c) return;
+  const msg = c.closest(".msg"); if (!msg) return;
+  const det = msg.querySelector(".evidence"); if (det) det.open = true;
+  const src = msg.querySelector(`.src[data-n="${c.dataset.n}"]`);
+  if (src) { src.scrollIntoView({ behavior: "smooth", block: "nearest" }); src.classList.add("flash"); setTimeout(() => src.classList.remove("flash"), 1200); }
+});
 
 // The token ghost, one character per token. Rows 9 to 11 fade out; keep in step with ghostlm/code/mascot.py.
 const GHOST = ["...#####...", ".#########.", "###########", "###########", "##..###..##", "##..###..##",
@@ -279,9 +279,12 @@ function factsHtml(facts, label) {
 }
 
 const ATTEMPT = '<details class="attempt"><summary>GhostLM\'s own attempt (experimental)</summary><div class="bubble"></div></details>';
+const EVIDENCE = '<details class="evidence" hidden><summary>Sources · <span class="ev-n">0</span></summary><div class="ev-list"></div></details>';
 
 function addMessage(role, html, tools, facts, notice, factsLabel) {
-  if ($("messages").querySelector(".empty")) $("messages").innerHTML = "";
+  if ($("messages").querySelector(".empty")) $("messages").innerHTML = '<div class="thread" id="thread"></div>';
+  let thread = $("thread");
+  if (!thread) { $("messages").innerHTML = '<div class="thread" id="thread"></div>'; thread = $("thread"); }
   const el = document.createElement("div");
   el.className = "msg " + role;
   const chips = tools && tools.length ? `<div class="tools">${tools.map(t => `<span class="chip">${esc(t.name)} ${esc(t.detail)}</span>`).join("")}</div>` : "";
@@ -290,10 +293,10 @@ function addMessage(role, html, tools, facts, notice, factsLabel) {
   } else {
     const note = notice ? `<div class="notice">${esc(notice)}</div>` : "";
     const attempt = html === null ? "" : ATTEMPT;
-    el.innerHTML = `<div class="who">${ghostSvg("tiny")}GhostLM</div>${chips}<div class="pre">${factsHtml(facts, factsLabel)}${note}</div>${attempt}`;
+    el.innerHTML = `<div class="who">${ghostSvg("tiny")}GhostLM</div>${chips}<div class="pre">${factsHtml(facts, factsLabel)}${note}</div>${attempt}${EVIDENCE}`;
     if (html) el.querySelector(".attempt .bubble").innerHTML = html;
   }
-  $("messages").appendChild(el);
+  thread.appendChild(el);
   $("messages").scrollTop = $("messages").scrollHeight;
   return el;
 }
@@ -311,7 +314,7 @@ async function loadChats() {
   });
 }
 
-function resetView() { chatId = null; emptyState(); renderSources([]); }
+function resetView() { chatId = null; emptyState(); }
 
 async function deleteChat(id, title) {
   if (!confirm(`Delete "${title}"? This can't be undone.`)) return;
@@ -332,11 +335,13 @@ async function deleteOthers() {
 
 async function openChat(id) {
   const c = await (await fetch("/api/chats/" + id)).json();
-  chatId = c.id; $("messages").innerHTML = "";
-  c.turns.forEach(t => { addMessage("user", esc(t.user));
+  chatId = c.id; $("messages").innerHTML = '<div class="thread" id="thread"></div>';
+  c.turns.forEach(t => {
+    addMessage("user", esc(t.user));
     const smallTalk = t.notice && !t.model;
-    addMessage("assistant", smallTalk ? null : renderAnswer(t.assistant), t.tools, t.facts, t.notice, t.facts_label); });
-  renderSources(c.turns.length ? c.turns[c.turns.length - 1].sources : []);
+    const am = addMessage("assistant", smallTalk ? null : renderAnswer(t.assistant), t.tools, t.facts, t.notice, t.facts_label);
+    fillEvidence(am, t.sources);
+  });
   $("side").classList.remove("show"); loadChats();
 }
 
@@ -377,7 +382,7 @@ async function ask(text) {
         if (ev.type === "chat") { chatId = ev.id; }
         else if (ev.type === "tool") { tools.push(ev); msg.querySelector(".tools")?.remove(); pre.insertAdjacentHTML("beforebegin", `<div class="tools">${tools.map(t => `<span class="chip">${esc(t.name)} ${esc(t.detail)}</span>`).join("")}</div>`); }
         else if (ev.type === "notice") { pre.insertAdjacentHTML("beforeend", `<div class="notice">${esc(ev.text)}</div>`); }
-        else if (ev.type === "sources") { renderSources(ev.passages); }
+        else if (ev.type === "sources") { fillEvidence(msg, ev.passages); }
         else if (ev.type === "facts") { pre.insertAdjacentHTML("afterbegin", factsHtml(ev.facts, ev.label)); }
         else if (ev.type === "token") { answer += ev.text; bubble.innerHTML = renderAnswer(answer) + '<span class="caret"></span>'; $("messages").scrollTop = $("messages").scrollHeight; }
         else if (ev.type === "error") { pre.insertAdjacentHTML("beforeend", `<div class="error">${esc(ev.message)}</div>`); msg.querySelector(".attempt")?.remove(); }
