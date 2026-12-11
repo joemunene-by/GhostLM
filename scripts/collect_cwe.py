@@ -131,6 +131,8 @@ def main() -> None:
 
     xml_bytes = fetch_xml(Path(args.cache))
     root = ET.fromstring(xml_bytes)
+    if root.tag.startswith("{"):
+        NS["cwe"] = root.tag[1:].split("}", 1)[0]
     weaknesses = root.findall(".//cwe:Weaknesses/cwe:Weakness", NS)
     print(f"  parsed {len(weaknesses)} weaknesses")
 
