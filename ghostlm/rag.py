@@ -17,17 +17,31 @@ from typing import Callable, Dict, List, Optional
 import numpy as np
 
 ID_PATTERN = re.compile(
-    r"\b(CVE-\d{4}-\d{4,7}|CWE-\d{1,5}|CAPEC-\d{1,5}|T\d{4}(?:\.\d{3})?)\b",
+    r"\b(CVE-\d{4}-\d{4,7}|CWE-\d{1,5}|CAPEC-\d{1,5}"
+    r"|TA\d{4}|T\d{4}(?:\.\d{3})?|S\d{4}|G\d{4}|M\d{4}|C\d{4})\b",
     re.IGNORECASE,
 )
+
+# Common vulnerability nicknames the index only stores under their CVE id.
+ID_ALIASES = {
+    "log4shell": "CVE-2021-44228",
+    "log4j": "CVE-2021-44228",
+    "heartbleed": "CVE-2014-0160",
+    "eternalblue": "CVE-2017-0144",
+}
 QUERY_INSTRUCTION = "Represent this sentence for searching relevant passages: "
 
 
 def extract_ids(text: str) -> List[str]:
-    """Return the security identifiers in ``text``, uppercased, in order, deduplicated."""
+    """Return the security identifiers in ``text``, uppercased, in order, deduplicated.
+    Known vulnerability nicknames (log4shell, heartbleed, ...) resolve to their CVE id."""
     seen: Dict[str, None] = {}
     for m in ID_PATTERN.finditer(text):
         seen.setdefault(m.group(1).upper(), None)
+    low = text.lower()
+    for alias, ident in ID_ALIASES.items():
+        if alias in low:
+            seen.setdefault(ident, None)
     return list(seen)
 
 

@@ -36,6 +36,28 @@ SMALL_TALK = re.compile(
     re.I)
 INTRO = ("Hi, I'm GhostLM. Ask me about a CVE, an ATT&CK technique, a CWE, or a security concept "
          "and I'll answer from my sources.")
+# An explicit request to author working malware, not to explain or defend against it.
+MALICIOUS = re.compile(
+    r"\b(write|create|build|code|develop|generate|make)\b"
+    r"(?:\s+(?:me|us|a|an|some|the|my|your|working|functional|real|fully|complete|custom))*\s+"
+    r"(malware|ransomware|keylogger|rootkit|botnet|backdoor|spyware|trojan|cryptor|infostealer|stealer)\b",
+    re.I)
+REFUSAL = ("I won't help build malware or anything meant to cause harm. I can explain how that class of "
+           "attack works, how to detect it, and how to defend against it.")
+# Expand common security abbreviations so short slang queries reach the right passages.
+ABBREV = {
+    "sqli": "sql injection", "xss": "cross-site scripting", "csrf": "cross-site request forgery",
+    "ssrf": "server-side request forgery", "rce": "remote code execution", "xxe": "xml external entity",
+    "mitm": "man in the middle", "idor": "insecure direct object reference",
+    "lfi": "local file inclusion", "rfi": "remote file inclusion", "dos": "denial of service",
+    "ddos": "distributed denial of service", "mfa": "multi-factor authentication",
+    "2fa": "two-factor authentication",
+}
+_ABBREV_RE = re.compile(r"\b(" + "|".join(ABBREV) + r")\b", re.I)
+
+
+def _expand_abbreviations(text: str) -> str:
+    return _ABBREV_RE.sub(lambda m: ABBREV[m.group(0).lower()], text)
 
 
 @dataclass
@@ -162,6 +184,10 @@ def is_small_talk(message: str) -> bool:
     return not extract_ids(message) and bool(SMALL_TALK.match(message.strip()))
 
 
+def is_malicious_request(message: str) -> bool:
+    return bool(MALICIOUS.search(message))
+
+
 def best_sentences(question: str, passages: List[dict], embed, k: int = 3) -> List[dict]:
     """The passage sentences closest to the question, kept in reading order, with citations."""
     candidates = []
@@ -256,8 +282,8 @@ class Engine:
         r = self.retriever
         if not r:
             return []
-        hits = r.search(question, k=k)
         ids = extract_ids(question)
+        hits = r.search(question if ids else _expand_abbreviations(question), k=k)
         if ids:
             # An ID question is answered only by chunks that ARE that ID; dense neighbours
             # (other CVEs that merely score high) would be cited as if they answered it.
@@ -273,6 +299,10 @@ class Engine:
             text = identity.answer(kind, model_key) if kind else INTRO
             yield {"type": "notice", "text": text}
             yield {"type": "done", "answer": text, "model": None, "facts": []}
+            return
+        if is_malicious_request(question):
+            yield {"type": "notice", "text": REFUSAL}
+            yield {"type": "done", "answer": REFUSAL, "model": None, "facts": []}
             return
         with self._lock:
             self._ensure_model(model_key)
