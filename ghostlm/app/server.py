@@ -32,7 +32,7 @@ DESKTOP_ORIGINS = ["tauri://localhost", "http://tauri.localhost", "http://localh
 class ChatRequest(BaseModel):
     message: str
     chat_id: Optional[str] = None
-    model: str = "ghost-small-gen"
+    model: str = "ghost-raft"
     use_retrieval: bool = True
 
 

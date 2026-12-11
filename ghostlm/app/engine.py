@@ -41,6 +41,7 @@ class ModelSpec:
     source: str  # "hf:<repo>" or a local checkpoint path
     description: str
     min_free_memory: int = 15
+    chat_format: bool = False  # True = chat special tokens + RAFT passage block
 
     def available(self) -> bool:
         return self.source.startswith("hf:") or Path(self.source).exists()
@@ -48,6 +49,10 @@ class ModelSpec:
 
 def default_models(root: Path) -> List[ModelSpec]:
     return [
+        ModelSpec("ghost-raft", "ghost-raft (349M, RAG-tuned)",
+                  str(root / "checkpoints/ghost_base_raft/best_model.pt"),
+                  "349M RAFT fine-tune. Reads the retrieved passages and answers grounded in them.",
+                  min_free_memory=20, chat_format=True),
         ModelSpec("ghost-small-gen", "ghost-small-gen (45M)", "hf:Ghostgim/ghost-small-gen",
                   "Published 45M generalist. Small and fast; leans on retrieved sources."),
         ModelSpec("ghost-base-live", "ghost-base (in training)",
@@ -110,6 +115,29 @@ def build_prompt(question: str, passages: List[dict], history: List[dict], passa
         parts.append(f"Question: {turn['user']}\nAnswer: {turn['assistant']}\n")
     parts.append(f"Question: {question}\nAnswer:")
     return "\n".join(parts)
+
+
+def _trim_raft(text: str, n: int = 350) -> str:
+    """Match scripts/build_raft_data.trim_passage exactly (strip, slice, '…')."""
+    text = text.strip()
+    return text if len(text) <= n else text[:n].rsplit(" ", 1)[0] + "…"
+
+
+def build_raft_prompt(question: str, passages: List[dict]) -> str:
+    """The user turn in the exact format the RAFT model was trained on
+    (see scripts/build_raft_data.augment_record)."""
+    if not passages:
+        return ("Answer the following from your own knowledge, no reference "
+                "passages are provided.\n\n"
+                f"Question: {question}")
+    refs = "\n\n".join(
+        f"[{i + 1}] ({p['source']} {p.get('ref', '')}) {_trim_raft(p['text'])}"
+        for i, p in enumerate(passages))
+    return ("Reference passages:\n\n"
+            f"{refs}\n\n"
+            "Use the reference passages above to answer the question. If the "
+            "passages don't contain the answer, say so rather than guessing.\n\n"
+            f"Question: {question}")
 
 
 def key_facts(passages: List[dict], max_sentences: int = 2) -> List[dict]:
@@ -265,26 +293,35 @@ class Engine:
             elif use_retrieval:
                 yield {"type": "notice", "text": "I couldn't find anything relevant in my sources for that."}
 
-            ids_in_question = extract_ids(question)
-            # Base models continue text better than they answer questions; start the
-            # answer on the asked-about entity so the continuation stays on topic.
-            lead = f" {ids_in_question[0]} is" if len(ids_in_question) == 1 else ""
-            prompt = build_prompt(question, passages, history[-2:] if small else history, passage_chars) + lead
-            prompt_ids = tok.encode(prompt)
-            prompt_ids = prompt_ids[-(ctx - max_new_tokens):]
+            if self.models[model_key].chat_format:
+                content = build_raft_prompt(question, passages)
+                prompt_ids = tok.format_chat_prompt([{"role": "user", "content": content}])
+                prompt_ids = prompt_ids.tolist() if torch.is_tensor(prompt_ids) else list(prompt_ids)
+                emitted_lead = ""
+                eos = tok._special_tokens[tok.END]
+                gen_temp, gen_top_k, gen_rep = 0.0, 1, 1.3
+            else:
+                ids_in_question = extract_ids(question)
+                # Base models continue text better than they answer questions; start the
+                # answer on the asked-about entity so the continuation stays on topic.
+                lead = f" {ids_in_question[0]} is" if len(ids_in_question) == 1 else ""
+                prompt = build_prompt(question, passages, history[-2:] if small else history, passage_chars) + lead
+                prompt_ids = tok.encode(prompt)
+                prompt_ids = prompt_ids[-(ctx - max_new_tokens):]
+                if lead:
+                    yield {"type": "token", "text": lead.strip()}
+                    emitted_lead = lead.strip()
+                else:
+                    emitted_lead = ""
+                eos = tok.eos_id
+                gen_temp, gen_top_k, gen_rep = temperature, 40, 1.15
             ids = torch.tensor([prompt_ids])
             past, new_ids, emitted = None, [], ""
-            if lead:
-                yield {"type": "token", "text": lead.strip()}
-                emitted_lead = lead.strip()
-            else:
-                emitted_lead = ""
-            eos = tok.eos_id
             with torch.no_grad():
                 inp = ids
                 for _ in range(max_new_tokens):
                     logits, _, past = model(inp, past_kv=past, use_cache=True)
-                    nxt = _sample(logits[0, -1], temperature, 40, 0.95, new_ids[-64:], 1.15)
+                    nxt = _sample(logits[0, -1], gen_temp, gen_top_k, 0.95, new_ids[-64:], gen_rep)
                     if nxt == eos:
                         break
                     new_ids.append(nxt)
