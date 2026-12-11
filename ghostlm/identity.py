@@ -16,8 +16,10 @@ MODEL_FACTS = {
     "ghost-small-gen": {"size": "about 45 million parameters", "trained": "as a smaller published generalist"},
     "ghost-base-live": {"size": "about 349 million parameters across 30 transformer layers",
                         "trained": "on a Mac mini (Apple M4)"},
+    "ghost-raft": {"size": "about 349 million parameters across 30 transformer layers",
+                   "trained": "on a Mac mini (Apple M4), then retrieval-tuned (RAFT) to answer from sources"},
 }
-DEFAULT_MODEL = "ghost-base-live"
+DEFAULT_MODEL = "ghost-raft"
 
 _INTENTS = [
     ("maker_work", r"\bwhat (else|other)\b.*\b(joe|munene|he|builder|creator)\b.*\b(built|made|work|project)"
@@ -30,7 +32,11 @@ _INTENTS = [
                r"|\bwhat model are you\b|\bwhat are you based on\b"),
     ("size", r"\bhow (big|large|many parameters)\b.*\byou\b|\byour (size|parameter count)\b"),
     ("training", r"\bhow (were|was) you (trained|made|built)\b|\byour training( data)?\b|\bwhat were you trained on\b"),
-    ("abilities", r"\bwhat can you do\b|\bwhat are you (good at|for)\b|\bhow can you help\b"),
+    ("abilities", r"\bwhat (can|could) you (really |actually |even |basically )?(do|help)\b"
+                  r"|\bwhat (do|are) you (do|good at|used for|for|capable of)\b"
+                  r"|\bwhat (else )?can you do\b|\bwhat are your (capabilities|abilities|features|strengths)\b"
+                  r"|\bwhat can you help (me )?with\b|\bhow (can|do|could|should) you help\b"
+                  r"|\bwhat (kind of )?(questions|things) can i ask\b|\bare you (any )?(good|useful)\b"),
     ("who", r"\bwho are you\b|\bwhat('s| is) your name\b|\b(tell me|talk) about yourself\b|\bwhat are you\b"
             r"|\bintroduce yourself\b|\bwho am i (talking|speaking|chatting) (to|with)\b"),
 ]
