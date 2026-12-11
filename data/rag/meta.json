@@ -1,5 +1,5 @@
 {
-  "n_chunks": 4998,
+  "n_chunks": 7181,
   "embedding_dim": 384,
   "embedder": "BAAI/bge-small-en-v1.5",
   "chunk_tokens": 256,

@@ -23,9 +23,10 @@ from ghostlm.tokenizer import GhostTokenizer
 # Generation runs on the CPU so the app never competes with training for the GPU.
 DEVICE = "cpu"
 STOP_STRINGS = ("\nQuestion:", "\n\nQuestion", "<|ghost_eos|>")
-# BGE-small cosine on this index: greetings and off-topic text score about 0.64-0.71,
-# real questions 0.75-0.90.
-MIN_DENSE_SCORE = 0.73
+# BGE-small cosine on this index: greetings and off-topic text score about 0.64-0.71
+# (and are routed to small-talk before retrieval anyway); specific questions score 0.75-0.90,
+# broad conceptual ones ("how does pentesting work") sit around 0.73, so keep a small margin.
+MIN_DENSE_SCORE = 0.72
 CODE_LABEL = "What the code does (read from the code itself)"
 MIN_SENTENCE_SCORE = 0.6
 SMALL_TALK = re.compile(r"^(hi|hey|hello|yo|sup|thanks|thank you|ok|okay|cool|nice|bye|good (morning|evening|night))\b",
