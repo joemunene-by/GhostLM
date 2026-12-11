@@ -192,7 +192,6 @@
       <select id="model"></select>
       <div class="model-desc" id="modelDesc"></div>
     </div>
-    <div class="toggle">Ground in sources <div class="switch on" id="rag" role="switch" aria-checked="true"></div></div>
     <div class="train" id="train"></div>
   </aside>
 
@@ -354,7 +353,6 @@ async function loadModels() {
 }
 function describe() { const m = models.find(m => m.key === $("model").value); $("modelDesc").textContent = m ? m.description : ""; }
 $("model").onchange = () => { store("ghostlm_model", $("model").value); describe(); };
-$("rag").onclick = () => { const on = $("rag").classList.toggle("on"); $("rag").setAttribute("aria-checked", on); };
 
 async function ask(text) {
   text = (text ?? $("input").value).trim();
@@ -367,7 +365,7 @@ async function ask(text) {
   let answer = "", tools = [];
   try {
     const res = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message: text, chat_id: chatId, model: $("model").value, use_retrieval: $("rag").classList.contains("on") }) });
+      body: JSON.stringify({ message: text, chat_id: chatId, model: $("model").value, use_retrieval: true }) });
     const reader = res.body.getReader(), dec = new TextDecoder();
     let buf = "";
     for (;;) {
