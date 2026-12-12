@@ -281,7 +281,7 @@
       <button class="icon-btn" id="navToggle" onclick="toggleNav()" aria-label="Toggle history panel" title="History">
         <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><rect x="2.5" y="3.25" width="13" height="11.5" rx="2.2" stroke="currentColor" stroke-width="1.5"/><line x1="7" y1="3.75" x2="7" y2="14.25" stroke="currentColor" stroke-width="1.5"/></svg>
       </button>
-      <div class="brand"><span data-ghost="brandmark"></span><span class="name">GhostLM</span><span class="tag">349M</span></div>
+      <div class="brand"><span data-ghost="brandmark"></span><span class="name">GhostLM</span><span class="tag" id="brandSize" hidden></span></div>
     </div>
     <div class="topbar-r">
       <div class="picker" id="picker">
@@ -489,7 +489,13 @@ function renderPicker() {
 }
 function openPicker() { $("pickerMenu").hidden = false; $("pickerBtn").setAttribute("aria-expanded", "true"); }
 function closePicker() { $("pickerMenu").hidden = true; $("pickerBtn").setAttribute("aria-expanded", "false"); }
-function describe() { const m = models.find(m => m.key === currentModel); $("modelDesc").textContent = m ? m.description : ""; }
+function describe() {
+  const m = models.find(m => m.key === currentModel);
+  $("modelDesc").textContent = m ? m.description : "";
+  const size = m && (m.description.match(/^\s*(\d+\s*[MB])\b/) || [])[1];
+  const tag = $("brandSize");
+  if (tag) { tag.textContent = size ? size.replace(/\s+/g, "") : ""; tag.hidden = !size; }
+}
 $("pickerBtn").onclick = e => { e.stopPropagation(); $("pickerMenu").hidden ? openPicker() : closePicker(); };
 document.addEventListener("click", e => { if (!$("picker").contains(e.target)) closePicker(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") closePicker(); });
