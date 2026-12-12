@@ -37,29 +37,23 @@
   ::selection { background: var(--signal-soft); }
   .shell { display: flex; flex-direction: column; height: 100vh; }
 
-  /* ---- command header: the query bar is the hero ---- */
-  .topbar { display: flex; align-items: center; gap: 16px; padding: 10px 16px; border-bottom: 1px solid var(--border); background: var(--surface-1); }
-  .brand { display: flex; align-items: center; gap: 10px; flex: none; }
-  .brand .ghost { width: 22px; height: 24px; color: var(--text); flex: none; }
+  /* ---- header: brand + model, nothing else ---- */
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 11px 18px; border-bottom: 1px solid var(--border); background: var(--surface-1); }
+  .brand { display: flex; align-items: center; gap: 10px; }
   .brand .name { font-weight: 600; font-size: 16px; letter-spacing: -0.01em; color: var(--text); }
-  .brand .tag { font: 500 10px/1 var(--mono); color: var(--signal); border: 1px solid var(--signal-soft); background: var(--signal-soft); padding: 3px 5px; border-radius: 5px; }
+  .brand .tag { font: 500 10px/1 var(--mono); color: var(--signal); background: var(--signal-soft); padding: 3px 5px; border-radius: 5px; }
+  .topbar-r { display: flex; align-items: center; gap: 10px; }
   .ghost { display: block; overflow: visible; }
   .ghost rect { fill: currentColor; }
   .ghost .lid { opacity: 0; }
-  .ghost.hero { width: 52px; height: 57px; color: var(--text); }
+  .ghost.brandmark { width: 20px; height: 22px; color: var(--text); }
+  .ghost.hero { width: 50px; height: 55px; color: var(--text); }
   .ghost.hero .lid, .ghost.live .lid { animation: lids 5.2s linear infinite; }
   .ghost.tiny { width: 12px; height: 13px; color: var(--signal); }
   .ghost.live { animation: bob 1s ease-in-out infinite; }
   @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
   @keyframes lids { 0%, 94%, 100% { opacity: 0; } 96%, 98% { opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { .ghost, .ghost * { animation: none !important; } }
-
-  .cmd { flex: 1; max-width: 680px; display: flex; align-items: flex-end; gap: 8px; background: var(--input-bg); border: 1px solid var(--border-2); border-radius: var(--r-md); padding: 5px 5px 5px 12px; transition: border-color .16s; }
-  .cmd:focus-within { border-color: var(--focus); }
-  .cmd .ic { color: var(--text-3); flex: none; margin-bottom: 8px; }
-  .cmd textarea { flex: 1; resize: none; border: 0; outline: 0; background: transparent; color: var(--text); font: 14.5px/1.5 var(--sans); max-height: 104px; padding: 7px 0; }
-  .cmd textarea::placeholder { color: var(--faint); }
-  #model { flex: none; margin-left: auto; width: auto; min-width: 150px; max-width: 220px; }
 
   button, select {
     font: 500 13.5px/1.2 var(--sans); color: var(--text); background: var(--surface-2);
@@ -71,24 +65,22 @@
   button:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
   button.primary { background: var(--signal); color: #1a1205; border-color: transparent; font-weight: 700; }
   button.primary:hover { background: var(--signal-bright); }
-  #send { align-self: stretch; padding: 0 16px; }
   #new { width: 100%; display: flex; align-items: center; justify-content: center; gap: 7px; }
   #new::before { content: "+"; font-size: 16px; line-height: 1; margin-top: -1px; }
   select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23a2abb7' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+  #model { min-width: 150px; max-width: 230px; }
   .label { color: var(--text-3); font: 500 10px/1 var(--mono); text-transform: uppercase; letter-spacing: .14em; }
 
-  /* ---- body: log rail + canvas ---- */
-  .body { flex: 1; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 1px; background: var(--border); min-height: 0; }
+  /* ---- body: history rail + conversation ---- */
+  .body { flex: 1; display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 1px; background: var(--border); min-height: 0; }
   .rail { background: var(--bg); display: flex; flex-direction: column; gap: 13px; padding: 15px 12px; min-height: 0; }
   .chats-head { display: flex; align-items: center; justify-content: space-between; padding: 0 4px; }
   .chats { overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 1px; margin: 0 -4px; min-height: 40px; }
-  .chat-item { padding: 7px 10px; border-radius: var(--r-sm); cursor: pointer; color: var(--text-2); font-size: 13px;
+  .chat-item { padding: 8px 10px; border-radius: var(--r-sm); cursor: pointer; color: var(--text-2); font-size: 13px;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background .16s, color .16s;
     display: flex; align-items: center; gap: 7px; }
-  .chat-item::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: var(--faint); flex: none; transition: background .16s; }
   .chat-item:hover { background: var(--surface-2); color: var(--text); }
-  .chat-item.active { background: var(--surface-2); color: var(--text); }
-  .chat-item.active::before { background: var(--signal); }
+  .chat-item.active { background: var(--surface-2); color: var(--text); font-weight: 500; }
   .chat-item .title { flex: 1; overflow: hidden; text-overflow: ellipsis; }
   .chat-item .del { flex: none; width: 20px; height: 20px; border: 0; border-radius: 6px; background: transparent;
     color: var(--faint); font-size: 14px; line-height: 1; cursor: pointer; opacity: 0; padding: 0;
@@ -105,27 +97,26 @@
   .bar { height: 3px; border-radius: 99px; background: var(--input-bg); overflow: hidden; margin: 8px 0; }
   .bar > div { height: 100%; background: var(--signal); transition: width .8s ease; }
 
-  .canvas { background: var(--bg); position: relative; display: flex; flex-direction: column; min-height: 0; }
-  .messages { flex: 1; overflow-y: auto; padding: 30px clamp(18px, 6vw, 48px) 36px; scroll-behavior: smooth; }
-  .thread { max-width: 760px; margin: 0 auto; }
-  .empty { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px; }
-  .empty h1 { font-family: var(--serif); color: var(--text); font-size: 32px; font-weight: 500; letter-spacing: -0.01em; margin: 2px 0 0; text-wrap: balance; }
+  /* ---- conversation + bottom composer ---- */
+  .canvas { background: var(--bg); display: flex; flex-direction: column; min-height: 0; }
+  .messages { flex: 1; overflow-y: auto; padding: 32px clamp(18px, 6vw, 56px) 18px; scroll-behavior: smooth; }
+  .thread { max-width: 740px; margin: 0 auto; }
+  .empty { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 15px; }
+  .empty h1 { font-family: var(--serif); color: var(--text); font-size: 31px; font-weight: 500; letter-spacing: -0.01em; margin: 4px 0 0; text-wrap: balance; }
   .empty .sub { max-width: 440px; text-wrap: balance; color: var(--text-3); font-size: 14px; }
-  .empty .up { color: var(--text-3); font: 500 10px/1 var(--mono); text-transform: uppercase; letter-spacing: .14em; display: flex; align-items: center; gap: 7px; }
-  .empty .up::before { content: "↑"; color: var(--signal); font-size: 13px; }
-  .suggest { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 8px; max-width: 540px; }
+  .suggest { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px; max-width: 540px; }
   .suggest button { font: 400 13px/1 var(--mono); color: var(--text-2); background: transparent; border-color: var(--border-2); border-radius: 99px; padding: 8px 13px; }
   .suggest button:hover { color: var(--signal-bright); border-color: var(--signal-soft); background: var(--signal-soft); }
 
-  .msg { margin: 0 0 32px; animation: rise .3s cubic-bezier(0.23,1,0.32,1) both; }
-  .msg:last-child { margin-bottom: 4px; }
+  .msg { animation: rise .3s cubic-bezier(0.23,1,0.32,1) both; }
   @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { .msg { animation: none; } }
-  /* the query reads as a briefing title, not a chat bubble */
-  .msg.user { display: flex; align-items: baseline; gap: 10px; margin-bottom: 14px; }
-  .msg.user .q-mark { font: 500 11px/1.4 var(--mono); color: var(--signal); flex: none; }
-  .msg.user .bubble { font-family: var(--serif); font-size: 21px; font-weight: 500; line-height: 1.3; color: var(--text); letter-spacing: -0.01em; }
-  .who { font: 500 10px/1 var(--mono); color: var(--text-3); margin-bottom: 9px; letter-spacing: .14em; text-transform: uppercase; display: flex; align-items: center; gap: 7px; }
+  .msg.user { display: flex; justify-content: flex-end; margin: 0 0 22px; }
+  .msg.user .bubble { background: var(--surface-2); border: 1px solid var(--border); border-radius: 15px 15px 5px 15px;
+    padding: 10px 15px; max-width: 80%; font-size: 15px; line-height: 1.55; color: var(--text); white-space: pre-wrap; word-wrap: break-word; }
+  .msg.assistant { margin: 0 0 34px; }
+  .msg.assistant:last-child { margin-bottom: 8px; }
+  .who { font: 500 10px/1 var(--mono); color: var(--text-3); margin-bottom: 11px; letter-spacing: .14em; text-transform: uppercase; display: flex; align-items: center; gap: 7px; }
   .assistant .bubble { font-family: var(--serif); font-size: 16px; line-height: 1.75; color: var(--text); white-space: pre-wrap; word-wrap: break-word; }
   .cite { display: inline-flex; align-items: center; justify-content: center; min-width: 15px; height: 15px; padding: 0 2px; margin: 0 1px;
     font: 500 10px/1 var(--mono); border-radius: 3px; background: var(--signal-soft); color: var(--signal-bright); cursor: pointer; vertical-align: 5px; transition: background .14s, color .14s; }
@@ -135,13 +126,12 @@
   .caret { display: inline-block; width: 2px; height: 17px; background: var(--signal); vertical-align: -3px; margin-left: 2px; animation: blink 1.05s steps(2) infinite; }
   @keyframes blink { 50% { opacity: 0; } }
   .facts { margin-bottom: 4px; }
-  .facts .label { display: flex; align-items: center; gap: 10px; color: var(--signal); margin-bottom: 12px; }
+  .facts .label { display: flex; align-items: center; gap: 10px; color: var(--signal); margin-bottom: 13px; }
   .facts .label::after { content: ""; flex: 1; height: 1px; background: var(--border-2); }
-  .fact { font-family: var(--serif); font-size: 16px; line-height: 1.72; color: var(--text); margin: 9px 0; padding-left: 15px; position: relative; }
-  .fact::before { content: ""; position: absolute; left: 0; top: 11px; width: 5px; height: 5px; border-radius: 50%; background: var(--signal); opacity: .55; }
+  .fact { font-family: var(--serif); font-size: 16px; line-height: 1.72; color: var(--text); margin: 11px 0; }
   .fact code { font-family: var(--mono); font-size: .84em; background: var(--input-bg); padding: 1px 5px; border-radius: 4px; }
-  .notice { color: var(--text-2); margin-bottom: 6px; font-size: 15px; }
-  details.attempt { margin-top: 10px; }
+  .notice { color: var(--text-2); margin-bottom: 6px; font-size: 15px; line-height: 1.6; }
+  details.attempt { margin-top: 12px; }
   details.attempt summary, details.evidence summary { cursor: pointer; list-style: none; width: fit-content; }
   details.attempt summary::-webkit-details-marker, details.evidence summary::-webkit-details-marker { display: none; }
   details.attempt summary { color: var(--text-3); font: 400 12px/1 var(--mono); letter-spacing: .02em; }
@@ -168,35 +158,41 @@
   .src-text { font-size: 12.5px; line-height: 1.55; color: var(--text-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; transition: color .18s; }
   .src.open .src-text { -webkit-line-clamp: unset; }
 
+  .composer { border-top: 1px solid var(--border); background: var(--bg); padding: 14px clamp(18px, 6vw, 56px) 16px; }
+  .cbox { max-width: 740px; margin: 0 auto; display: flex; align-items: flex-end; gap: 8px; background: var(--input-bg); border: 1px solid var(--border-2); border-radius: var(--r-lg); padding: 7px 7px 7px 15px; transition: border-color .16s; }
+  .cbox:focus-within { border-color: var(--focus); }
+  .cbox textarea { flex: 1; resize: none; border: 0; outline: 0; background: transparent; color: var(--text); font: 15px/1.55 var(--sans); max-height: 184px; padding: 8px 0; }
+  .cbox textarea::placeholder { color: var(--faint); }
+  .send { align-self: flex-end; width: 36px; height: 36px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; flex: none; }
+  .send:disabled { opacity: .4; cursor: default; }
+  .send:disabled:hover { background: var(--signal); }
+  .chint { max-width: 740px; margin: 9px auto 0; text-align: center; color: var(--faint); font-size: 11.5px; }
+
   .menu { display: none; }
   @media (max-width: 820px) {
-    .topbar { flex-wrap: wrap; gap: 10px; }
-    .brand { order: 1; }
-    #model { order: 2; min-width: 0; }
-    .menu { display: inline-flex; order: 3; padding: 8px 11px; }
-    .cmd { order: 4; flex-basis: 100%; max-width: none; }
+    .topbar { padding: 10px 14px; }
+    .menu { display: inline-flex; padding: 8px 11px; }
+    #model { min-width: 0; max-width: 150px; font-size: 12.5px; }
     .body { grid-template-columns: 1fr; gap: 0; }
     .rail { display: none; } .rail.show { display: flex; position: fixed; inset: 0; z-index: 6; }
-    .messages { padding: 22px 16px 28px; }
+    .messages { padding: 22px 16px 14px; }
+    .composer { padding: 12px 14px 16px; }
   }
 </style>
 </head>
 <body>
 <div class="shell">
   <header class="topbar">
-    <div class="brand"><span data-ghost="mark"></span><span class="name">GhostLM</span><span class="tag">349M</span></div>
-    <div class="cmd">
-      <svg class="ic" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.5"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-      <textarea id="input" rows="1" placeholder="Search a CVE, an ATT&CK technique, a CWE, or a concept..."></textarea>
-      <button class="primary" id="send">Ask</button>
+    <div class="brand"><span data-ghost="brandmark"></span><span class="name">GhostLM</span><span class="tag">349M</span></div>
+    <div class="topbar-r">
+      <button class="menu" onclick="toggle('side')">History</button>
+      <select id="model" aria-label="Model"></select>
     </div>
-    <select id="model"></select>
-    <button class="menu" onclick="toggle('side')">Log</button>
   </header>
   <div class="body">
     <aside class="rail" id="side">
-      <button class="primary" id="new">New</button>
-      <div class="chats-head"><div class="label">Log</div><button class="linkish" id="clear" hidden></button></div>
+      <button class="primary" id="new">New chat</button>
+      <div class="chats-head"><div class="label">History</div><button class="linkish" id="clear" hidden></button></div>
       <div class="chats" id="chats"></div>
       <div class="railfoot">
         <div class="model-desc" id="modelDesc"></div>
@@ -205,6 +201,15 @@
     </aside>
     <main class="canvas">
       <div class="messages" id="messages"></div>
+      <div class="composer">
+        <div class="cbox">
+          <textarea id="input" rows="1" placeholder="Ask about a CVE, an ATT&CK technique, a CWE, or a concept…"></textarea>
+          <button class="primary send" id="send" aria-label="Send" title="Send">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 13V3.5M8 3.5 4 7.5M8 3.5l4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+        <div class="chint">GhostLM is a small model and can be wrong. It answers from its sources when it has them.</div>
+      </div>
     </main>
   </div>
 </div>
@@ -262,9 +267,8 @@ document.querySelectorAll("[data-ghost]").forEach(el => { el.outerHTML = ghostSv
 
 function emptyState() {
   const ideas = ["What is CVE-2021-44228?", "Explain ATT&CK T1059.001", "How does pentesting work?", "What is CWE-79?"];
-  $("messages").innerHTML = `<div class="empty">${ghostSvg("hero")}<h1>What do you need to know?</h1><div class="sub">A from-scratch security model that answers grounded in CVE, ATT&CK, CWE and OWASP sources, with citations.</div>
-    <div class="suggest">${ideas.map(q => `<button onclick="ask(this.textContent)">${q}</button>`).join("")}</div>
-    <div class="up">Ask in the bar above</div></div>`;
+  $("messages").innerHTML = `<div class="empty">${ghostSvg("hero")}<h1>What do you want to know?</h1><div class="sub">A from-scratch security model that answers grounded in CVE, ATT&CK, CWE and OWASP sources, with citations.</div>
+    <div class="suggest">${ideas.map(q => `<button onclick="ask(this.textContent)">${q}</button>`).join("")}</div></div>`;
 }
 
 function factsHtml(facts, label) {
@@ -284,7 +288,7 @@ function addMessage(role, html, tools, facts, notice, factsLabel) {
   el.className = "msg " + role;
   const chips = tools && tools.length ? `<div class="tools">${tools.map(t => `<span class="chip">${esc(t.name)} ${esc(t.detail)}</span>`).join("")}</div>` : "";
   if (role === "user") {
-    el.innerHTML = `<span class="q-mark">&gt;</span><div class="bubble">${html}</div>`;
+    el.innerHTML = `<div class="bubble">${html}</div>`;
   } else {
     const note = notice ? `<div class="notice">${esc(notice)}</div>` : "";
     const attempt = html === null ? "" : ATTEMPT;
@@ -391,10 +395,10 @@ async function ask(text) {
     pre.insertAdjacentHTML("beforeend", `<div class="error">Connection lost: ${esc(String(e))}</div>`);
   }
   msg.querySelector(".ghost")?.classList.remove("live");
-  busy = false; $("send").disabled = false; loadChats(); loadModels();
+  busy = false; $("send").disabled = false; $("input").focus(); loadChats(); loadModels();
 }
 
-function grow() { const t = $("input"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 104) + "px"; }
+function grow() { const t = $("input"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 184) + "px"; }
 $("input").addEventListener("input", grow);
 $("input").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(); } });
 $("send").onclick = () => ask();
@@ -415,6 +419,7 @@ async function training() {
 }
 
 emptyState(); loadChats(); loadModels(); training(); setInterval(training, 30000);
+$("input").focus();
 </script>
 </body>
 </html>
