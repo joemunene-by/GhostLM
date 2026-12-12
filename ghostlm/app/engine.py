@@ -88,15 +88,15 @@ class ModelSpec:
 
 def default_models(root: Path) -> List[ModelSpec]:
     return [
-        ModelSpec("ghost-raft", "ghost-raft (349M, RAG-tuned)",
+        ModelSpec("ghost-raft", "Ghost Aether",
                   str(root / "checkpoints/ghost_base_raft/best_model.pt"),
-                  "349M RAFT fine-tune. Reads the retrieved passages and answers grounded in them.",
+                  "349M, grounded in retrieved sources. Reads the passages and answers from them.",
                   min_free_memory=20, chat_format=True),
-        ModelSpec("ghost-small-gen", "ghost-small-gen (45M)", "hf:Ghostgim/ghost-small-gen",
-                  "Published 45M generalist. Small and fast; leans on retrieved sources."),
-        ModelSpec("ghost-base-live", "ghost-base (in training)",
+        ModelSpec("ghost-small-gen", "Ghost Mote", "hf:Ghostgim/ghost-small-gen",
+                  "45M generalist. Small and fast; leans on retrieved sources."),
+        ModelSpec("ghost-base-live", "Ghost Pneuma",
                   str(root / "checkpoints/ghost_base_mac/best_model.pt"),
-                  "Best checkpoint of the running 349M pretrain. Improves as training goes.",
+                  "349M base pretrain, still training. Improves as training goes.",
                   min_free_memory=25),
     ]
 
