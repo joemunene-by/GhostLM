@@ -157,6 +157,74 @@ def test_code_outline_flags_risks_and_hides_credentials():
     assert "sk-abcdefghijklmnop" not in text and "value hidden" in text
 
 
+class _FakeRetriever:
+    """Returns fixed hits so the engine's retrieval paths run without the index."""
+
+    def __init__(self, hits):
+        self._hits = hits
+
+    def resolve(self, question):
+        from ghostlm.app.engine import extract_ids
+        return extract_ids(question)
+
+    def search(self, question, k=4):
+        return self._hits[:k]
+
+    def embed(self, text, query=True):
+        import numpy as np
+        t = text.lower()
+        return np.array([1.0, 0.0]) if "phish" in t or "social engineering" in t else np.array([0.2, 1.0])
+
+
+class _StubModel:
+    class config:
+        context_length = 2048
+
+
+def _engine_with(hits):
+    from ghostlm.app.engine import Engine
+    engine = Engine(root=Path("."), rag_dir=Path("/nonexistent"))
+    engine._retriever = _FakeRetriever(hits)
+    engine._ensure_model = lambda key: setattr(engine, "_model", _StubModel())
+    return engine
+
+
+_ID_HIT = {"source": "cisa_kev", "ref": "CVE-2021-44228", "match": "id", "score": 1.0,
+           "text": "Apache Log4j2 contains a JNDI injection flaw. It allows remote code execution. "
+                   "It was added to the KEV catalog on 2021-12-10."}
+
+
+def test_engine_id_query_returns_the_record_without_generating():
+    events = list(_engine_with([_ID_HIT]).stream_answer("What is CVE-2021-44228?", "ghost-raft", []))
+    assert not any(e["type"] == "token" for e in events)
+    done = events[-1]
+    assert done["model"] is None
+    assert "JNDI injection flaw" in done["answer"] and "2021-12-10" in done["answer"]
+    assert [e for e in events if e["type"] == "facts"][0]["facts"][0]["ref"] == "CVE-2021-44228"
+
+
+def test_engine_concept_query_answers_from_source_sentences():
+    hits = [{"source": "wikipedia_cyber", "ref": "Phishing", "match": "dense", "score": 0.86,
+             "text": "Phishing is a form of social engineering in which attackers deceive people "
+                     "into revealing information. The term dates to the mid-1990s."}]
+    events = list(_engine_with(hits).stream_answer("What is phishing?", "ghost-raft", []))
+    assert not any(e["type"] == "token" for e in events)
+    done = events[-1]
+    assert done["model"] is None
+    assert done["answer"].startswith("Phishing is a form of social engineering")
+
+
+def test_engine_unknown_id_abstains_instead_of_generating():
+    # The only hit is a dense neighbour, not the asked id, so the engine must not answer from it.
+    dense = {"source": "cisa_kev", "ref": "CVE-2021-45046", "match": "dense", "score": 0.9,
+             "text": "A different Log4j CVE entirely."}
+    events = list(_engine_with([dense]).stream_answer("What is CVE-2021-44228?", "ghost-raft", []))
+    assert not any(e["type"] == "token" for e in events)
+    done = events[-1]
+    assert done["model"] is None and done["facts"] == []
+    assert "no record of CVE-2021-44228" in done["answer"]
+
+
 def test_page_logo_matches_the_mascot_grid_and_scrollbars_are_styled():
     import re
 
