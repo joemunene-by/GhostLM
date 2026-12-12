@@ -95,12 +95,47 @@
   .picker-item.sel .pi-check { opacity: 1; }
   @keyframes menuIn { from { opacity: 0; transform: translateY(-6px) scale(.98); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { .picker-menu { animation: none; } }
+
+  /* ---- command palette in the composer ---- */
+  .cmdmenu { position: absolute; left: 50%; transform: translateX(-50%); bottom: 100%; margin-bottom: 8px; width: min(740px, calc(100% - 36px)); background: var(--surface-2); border: 1px solid var(--border-2); border-radius: var(--r-md); padding: 6px; box-shadow: 0 -8px 40px rgba(0,0,0,0.45); z-index: 15; max-height: 272px; overflow-y: auto; animation: menuIn .16s cubic-bezier(.22,1,.36,1); }
+  .cmd-item { display: flex; align-items: center; gap: 11px; padding: 8px 10px; border-radius: var(--r-sm); cursor: pointer; }
+  .cmd-item.on, .cmd-item:hover { background: var(--surface-3); }
+  .cmd-key { font: 500 12px/1 var(--mono); color: var(--signal); background: var(--signal-soft); padding: 5px 7px; border-radius: 5px; flex: none; min-width: 64px; text-align: center; }
+  .cmd-desc { color: var(--text-2); font-size: 13px; }
+
+  /* ---- answer actions ---- */
+  .msg-actions { display: flex; gap: 6px; margin-top: 13px; }
+  .act { display: inline-flex; align-items: center; gap: 6px; font: 500 11.5px/1 var(--sans); color: var(--text-3); background: transparent; border: 1px solid var(--border); border-radius: var(--r-sm); padding: 6px 9px; transition: background .14s ease, color .14s ease, border-color .14s ease, transform .22s cubic-bezier(.34,1.56,.64,1); }
+  .act:hover { color: var(--text); background: var(--surface-2); border-color: var(--border-2); }
+  .act:active { transform: scale(0.94); }
+  .act svg { width: 13px; height: 13px; }
+  .act.ok { color: var(--signal); border-color: var(--signal-soft); }
+
+  /* ---- search palette ---- */
+  .scrim { position: fixed; inset: 0; background: rgba(5,7,10,0.62); z-index: 40; display: flex; align-items: flex-start; justify-content: center; padding: 12vh 16px 16px; animation: scrimIn .14s ease; }
+  .scrim[hidden] { display: none; }
+  @keyframes scrimIn { from { opacity: 0; } to { opacity: 1; } }
+  .search-box { position: relative; width: min(620px, 100%); background: var(--surface-1); border: 1px solid var(--border-2); border-radius: var(--r-lg); box-shadow: 0 24px 70px rgba(0,0,0,0.55); overflow: hidden; animation: menuIn .18s cubic-bezier(.22,1,.36,1); }
+  .search-box input { width: 100%; border: 0; outline: 0; background: transparent; color: var(--text); font: 16px/1.4 var(--sans); padding: 16px 54px 16px 18px; border-bottom: 1px solid var(--border); }
+  .search-x { position: absolute; top: 11px; right: 12px; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--r-sm); color: var(--text-2); background: var(--surface-2); border: 0; transition: background .14s ease, color .14s ease, transform .22s cubic-bezier(.34,1.56,.64,1); }
+  .search-x:hover { background: var(--surface-2); color: var(--text); }
+  .search-x:active { transform: scale(0.9); }
+  .search-box input::placeholder { color: var(--faint); }
+  .search-list { max-height: 48vh; overflow-y: auto; padding: 6px; }
+  .search-item { display: flex; align-items: center; gap: 11px; padding: 10px 12px; border-radius: var(--r-sm); cursor: pointer; color: var(--text-2); font-size: 14px; }
+  .search-item.on, .search-item:hover { background: var(--surface-2); color: var(--text); }
+  .search-item .si-ic { color: var(--text-3); flex: none; display: flex; }
+  .search-item .si-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .search-empty { padding: 24px 16px; text-align: center; color: var(--text-3); font-size: 13px; }
+  .search-foot { display: flex; gap: 16px; padding: 10px 16px; border-top: 1px solid var(--border); color: var(--faint); font: 400 11px/1 var(--mono); }
+  @media (prefers-reduced-motion: reduce) { .scrim, .search-box, .cmdmenu { animation: none; } }
   .label { color: var(--text-3); font: 500 10px/1 var(--mono); text-transform: uppercase; letter-spacing: .14em; }
 
   /* ---- body: history rail + conversation ---- */
   .body { flex: 1; display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 1px; background: var(--border); min-height: 0; }
   .rail { background: var(--bg); display: flex; flex-direction: column; gap: 13px; padding: 15px 12px; min-height: 0; overflow: hidden; }
   .chats-head { display: flex; align-items: center; justify-content: space-between; padding: 0 4px; }
+  .chats-head-r { display: flex; align-items: center; gap: 10px; }
   .chats { overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 1px; margin: 0 -4px; min-height: 40px; }
   .chat-item { padding: 8px 10px; border-radius: var(--r-sm); cursor: pointer; color: var(--text-2); font-size: 13px;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background .16s, color .16s;
@@ -184,7 +219,7 @@
   .src-text { font-size: 12.5px; line-height: 1.55; color: var(--text-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; transition: color .18s; }
   .src.open .src-text { -webkit-line-clamp: unset; }
 
-  .composer { border-top: 1px solid var(--border); background: var(--bg); padding: 14px clamp(18px, 6vw, 56px) 16px; }
+  .composer { border-top: 1px solid var(--border); background: var(--bg); padding: 14px clamp(18px, 6vw, 56px) 16px; position: relative; }
   .cbox { max-width: 740px; margin: 0 auto; display: flex; align-items: flex-end; gap: 8px; background: var(--input-bg); border: 1px solid var(--border-2); border-radius: var(--r-lg); padding: 7px 7px 7px 15px; transition: border-color .16s; }
   .cbox:focus-within { border-color: var(--focus); }
   .cbox textarea { flex: 1; resize: none; border: 0; outline: 0; background: transparent; color: var(--text); font: 15px/1.55 var(--sans); max-height: 184px; padding: 8px 0; }
@@ -261,7 +296,7 @@
   <div class="body">
     <aside class="rail" id="side">
       <button class="primary" id="new">New chat</button>
-      <div class="chats-head"><div class="label">History</div><button class="linkish" id="clear" hidden></button></div>
+      <div class="chats-head"><div class="label">History</div><div class="chats-head-r"><button class="linkish" id="searchBtn" title="Search chats (Cmd-K)">Search</button><button class="linkish" id="clear" hidden></button></div></div>
       <div class="chats" id="chats"></div>
       <div class="railfoot">
         <div class="model-desc" id="modelDesc"></div>
@@ -271,6 +306,7 @@
     <main class="canvas">
       <div class="messages" id="messages"></div>
       <div class="composer">
+        <div class="cmdmenu" id="cmdMenu" hidden></div>
         <div class="cbox">
           <textarea id="input" rows="1" placeholder="Ask about a CVE, an ATT&CK technique, a CWE, or a concept…"></textarea>
           <button class="primary send" id="send" aria-label="Send" title="Send">
@@ -282,9 +318,17 @@
     </main>
   </div>
 </div>
+<div class="scrim" id="searchScrim" hidden>
+  <div class="search-box" role="dialog" aria-label="Search chats">
+    <input id="searchInput" type="text" placeholder="Search your chats…" autocomplete="off" spellcheck="false">
+    <button class="search-x" id="searchClose" aria-label="Close search"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+    <div class="search-list" id="searchList"></div>
+    <div class="search-foot"><span>enter to open</span><span>esc to close</span></div>
+  </div>
+</div>
 <script>
 const $ = id => document.getElementById(id);
-let chatId = null, models = [], busy = false, currentModel = null;
+let chatId = null, models = [], busy = false, currentModel = null, chatsCache = [];
 const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const toggle = id => $(id).classList.toggle("show");
 function toggleNav() {
@@ -356,6 +400,7 @@ function factsHtml(facts, label) {
 
 const ATTEMPT = '<details class="attempt"><summary>GhostLM\'s own attempt (experimental)</summary><div class="bubble"></div></details>';
 const EVIDENCE = '<details class="evidence" hidden><summary>Sources · <span class="ev-n">0</span></summary><div class="ev-list"></div></details>';
+const ACTIONS = '<div class="msg-actions" hidden><button class="act" data-act="copy" title="Copy answer"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="5.3" y="5.3" width="8" height="9" rx="1.6" stroke="currentColor" stroke-width="1.4"/><path d="M3.3 10.6V3.1a1.6 1.6 0 0 1 1.6-1.6h5.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span class="act-t">Copy</span></button><button class="act" data-act="retry" title="Ask again"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M12.8 8a4.8 4.8 0 1 1-1.4-3.4M12.9 2.2v3.1H9.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="act-t">Retry</span></button></div>';
 
 function addMessage(role, html, tools, facts, notice, factsLabel) {
   let thread = $("thread");
@@ -368,7 +413,7 @@ function addMessage(role, html, tools, facts, notice, factsLabel) {
   } else {
     const note = notice ? `<div class="notice">${esc(notice)}</div>` : "";
     const attempt = html === null ? "" : ATTEMPT;
-    el.innerHTML = `<div class="who">${ghostSvg("tiny")}GhostLM</div>${chips}<div class="pre">${factsHtml(facts, factsLabel)}${note}</div>${attempt}${EVIDENCE}`;
+    el.innerHTML = `<div class="who">${ghostSvg("tiny")}GhostLM</div>${chips}<div class="pre">${factsHtml(facts, factsLabel)}${note}</div>${attempt}${EVIDENCE}${ACTIONS}`;
     if (html) el.querySelector(".attempt .bubble").innerHTML = html;
   }
   thread.appendChild(el);
@@ -378,6 +423,7 @@ function addMessage(role, html, tools, facts, notice, factsLabel) {
 
 async function loadChats() {
   const list = await (await fetch("/api/chats")).json();
+  chatsCache = list;
   const others = list.filter(c => c.id !== chatId).length;
   $("clear").hidden = !others;
   $("clear").textContent = chatId && others < list.length ? "Clear others" : "Clear all";
@@ -416,6 +462,7 @@ async function openChat(id) {
     const smallTalk = t.notice && !t.model;
     const am = addMessage("assistant", smallTalk ? null : renderAnswer(t.assistant), t.tools, t.facts, t.notice, t.facts_label);
     fillEvidence(am, t.sources);
+    showActions(am, t.user);
   });
   $("side").classList.remove("show"); loadChats();
 }
@@ -451,7 +498,7 @@ async function ask(text) {
   text = (text ?? $("input").value).trim();
   if (!text || busy) return;
   busy = true; const sb = $("send"); sb.classList.add("fire"); setTimeout(() => sb.classList.remove("fire"), 520);
-  sb.disabled = true; $("input").value = ""; grow();
+  sb.disabled = true; $("input").value = ""; grow(); hideCmd();
   if ($("messages").querySelector(".empty")) $("messages").innerHTML = '<div class="thread" id="thread"></div>';
   addMessage("user", esc(text));
   const msg = addMessage("assistant", '<span class="caret"></span>');
@@ -489,12 +536,24 @@ async function ask(text) {
     pre.insertAdjacentHTML("beforeend", `<div class="error">Connection lost: ${esc(String(e))}</div>`);
   }
   msg.querySelector(".ghost")?.classList.remove("live");
+  showActions(msg, text);
   busy = false; $("send").disabled = false; $("input").focus(); loadChats(); loadModels();
 }
 
 function grow() { const t = $("input"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 184) + "px"; }
-$("input").addEventListener("input", grow);
-$("input").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(); } });
+$("input").addEventListener("input", () => { grow(); updateCmd(); });
+$("input").addEventListener("blur", () => setTimeout(hideCmd, 120));
+$("input").addEventListener("keydown", e => {
+  if (!$("cmdMenu").hidden) {
+    const items = [...$("cmdMenu").querySelectorAll(".cmd-item")];
+    const cur = items.findIndex(x => x.classList.contains("on"));
+    if (e.key === "ArrowDown") { e.preventDefault(); items.forEach(x => x.classList.remove("on")); items[Math.min(cur + 1, items.length - 1)].classList.add("on"); return; }
+    if (e.key === "ArrowUp") { e.preventDefault(); items.forEach(x => x.classList.remove("on")); items[Math.max(cur - 1, 0)].classList.add("on"); return; }
+    if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); const on = $("cmdMenu").querySelector(".cmd-item.on") || items[0]; if (on) pickCmd(on.dataset.tpl); return; }
+    if (e.key === "Escape") { e.preventDefault(); hideCmd(); return; }
+  }
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(); }
+});
 $("send").onclick = () => ask();
 $("new").onclick = () => { resetView(); loadChats(); $("side").classList.remove("show"); $("input").focus(); };
 $("clear").onclick = deleteOthers;
@@ -511,6 +570,72 @@ async function training() {
       <div>val loss <b>${s.val_loss != null ? s.val_loss.toFixed(3) : "-"}</b>${eta ? ` · ${eta} left` : ""}</div>`;
   } catch (e) {}
 }
+
+const COMMANDS = [
+  { key: "/cve", tpl: "What is CVE-", desc: "Look up a CVE by ID" },
+  { key: "/attack", tpl: "Explain ATT&CK ", desc: "Explain an ATT&CK technique" },
+  { key: "/cwe", tpl: "What is CWE-", desc: "Look up a CWE weakness" },
+  { key: "/capec", tpl: "What is CAPEC-", desc: "Look up a CAPEC attack pattern" },
+  { key: "/define", tpl: "What is ", desc: "Define a security concept" },
+];
+function updateCmd() {
+  const m = /^\/(\w*)$/.exec($("input").value);
+  if (!m) { hideCmd(); return; }
+  const q = m[1].toLowerCase(), list = COMMANDS.filter(c => c.key.slice(1).startsWith(q));
+  if (!list.length) { hideCmd(); return; }
+  $("cmdMenu").innerHTML = list.map((c, i) => `<div class="cmd-item ${i === 0 ? "on" : ""}" data-tpl="${esc(c.tpl)}"><span class="cmd-key">${esc(c.key)}</span><span class="cmd-desc">${esc(c.desc)}</span></div>`).join("");
+  $("cmdMenu").hidden = false;
+  $("cmdMenu").querySelectorAll(".cmd-item").forEach(it => it.onmousedown = e => { e.preventDefault(); pickCmd(it.dataset.tpl); });
+}
+function hideCmd() { $("cmdMenu").hidden = true; }
+function pickCmd(tpl) { $("input").value = tpl; hideCmd(); grow(); $("input").focus(); }
+
+function gatherAnswer(msg) {
+  const parts = [];
+  msg.querySelectorAll(".fact").forEach(f => parts.push(f.innerText.trim()));
+  const n = msg.querySelector(".notice"); if (n) parts.push(n.innerText.trim());
+  const att = msg.querySelector(".attempt .bubble"); if (att && att.innerText.trim()) parts.push(att.innerText.trim());
+  return parts.filter(Boolean).join("\n\n") || (msg.querySelector(".pre")?.innerText || "").trim();
+}
+function showActions(el, q) { if (!el) return; el.dataset.q = q || ""; const a = el.querySelector(".msg-actions"); if (a) a.hidden = false; }
+document.addEventListener("click", e => {
+  const a = e.target.closest(".act"); if (!a) return;
+  const msg = a.closest(".msg"); if (!msg) return;
+  if (a.dataset.act === "copy") {
+    const t = a.querySelector(".act-t");
+    navigator.clipboard?.writeText(gatherAnswer(msg)).then(() => {
+      a.classList.add("ok"); if (t) t.textContent = "Copied";
+      setTimeout(() => { a.classList.remove("ok"); if (t) t.textContent = "Copy"; }, 1400);
+    }).catch(() => {});
+  } else if (a.dataset.act === "retry") {
+    if (!busy && msg.dataset.q) ask(msg.dataset.q);
+  }
+});
+
+function openSearch() { $("searchScrim").hidden = false; $("searchInput").value = ""; renderSearch(""); $("searchInput").focus(); }
+function closeSearch() { $("searchScrim").hidden = true; }
+function renderSearch(q) {
+  q = q.trim().toLowerCase();
+  const list = chatsCache.filter(c => !q || (c.title || "").toLowerCase().includes(q)), el = $("searchList");
+  if (!list.length) { el.innerHTML = `<div class="search-empty">${chatsCache.length ? "No chats match." : "No history yet."}</div>`; return; }
+  el.innerHTML = list.map((c, i) => `<div class="search-item ${i === 0 ? "on" : ""}" data-id="${esc(c.id)}"><span class="si-ic"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 4h10M3 8h10M3 12h7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></span><span class="si-t">${esc(c.title)}</span></div>`).join("");
+  el.querySelectorAll(".search-item").forEach(it => it.onclick = () => { closeSearch(); openChat(it.dataset.id); });
+}
+$("searchBtn").onclick = openSearch;
+$("searchClose").onclick = closeSearch;
+$("searchScrim").onclick = e => { if (e.target === $("searchScrim")) closeSearch(); };
+$("searchInput").addEventListener("input", () => renderSearch($("searchInput").value));
+$("searchInput").addEventListener("keydown", e => {
+  const items = [...$("searchList").querySelectorAll(".search-item")], cur = items.findIndex(x => x.classList.contains("on"));
+  if (e.key === "ArrowDown") { e.preventDefault(); if (items.length) { items.forEach(x => x.classList.remove("on")); const n = items[Math.min(cur + 1, items.length - 1)]; n.classList.add("on"); n.scrollIntoView({ block: "nearest" }); } }
+  else if (e.key === "ArrowUp") { e.preventDefault(); if (items.length) { items.forEach(x => x.classList.remove("on")); const n = items[Math.max(cur - 1, 0)]; n.classList.add("on"); n.scrollIntoView({ block: "nearest" }); } }
+  else if (e.key === "Enter") { e.preventDefault(); const on = $("searchList").querySelector(".search-item.on"); if (on) { closeSearch(); openChat(on.dataset.id); } }
+  else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeSearch(); }
+});
+document.addEventListener("keydown", e => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); $("searchScrim").hidden ? openSearch() : closeSearch(); }
+  else if (e.key === "Escape" && !$("searchScrim").hidden) closeSearch();
+});
 
 if (recall("ghostlm_nav") === "collapsed") {
   document.body.classList.add("no-anim", "nav-collapsed");
