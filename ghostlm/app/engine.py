@@ -32,7 +32,7 @@ MIN_SENTENCE_SCORE = 0.6
 SMALL_TALK = re.compile(
     r"^(hi|hey|hello|hiya|yo|sup|howdy|thanks|thank you|ok|okay|cool|nice|bye|"
     r"good (morning|afternoon|evening|night))"
-    r"( (there|all|everyone|ghost|ghostlm|thanks|again))?[\s!.,?]*$",
+    r"( (there|all|everyone|ghost|ghostlm|thanks|again|so much|a lot|a bunch|a ton|very much))?[\s!.,?]*$",
     re.I)
 INTRO = ("Hi, I'm GhostLM. Ask me about a CVE, an ATT&CK technique, a CWE, or a security concept "
          "and I'll answer from my sources.")

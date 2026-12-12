@@ -36,10 +36,10 @@ def test_build_prompt_numbers_passages_and_keeps_recent_history():
 
 
 class FakeEngine:
-    models = {"ghost-small-gen": object()}
+    models = {"ghost-raft": object()}
 
     def model_list(self):
-        return [{"key": "ghost-small-gen", "label": "small", "available": True}]
+        return [{"key": "ghost-raft", "label": "small", "available": True}]
 
     def stream_answer(self, question, model_key, history, use_retrieval=True):
         yield {"type": "tool", "name": "exact_lookup", "detail": "CVE-2021-44228"}
