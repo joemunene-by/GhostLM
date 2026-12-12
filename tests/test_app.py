@@ -225,6 +225,15 @@ def test_engine_unknown_id_abstains_instead_of_generating():
     assert "no record of CVE-2021-44228" in done["answer"]
 
 
+def test_clean_prose_strips_source_markup_without_touching_prose():
+    from ghostlm.app.engine import _clean_prose
+    assert _clean_prose("Fuzzing {#fuzzing} ## Introduction Fuzzing is a technique.") == \
+        "Fuzzing Introduction Fuzzing is a technique."
+    assert _clean_prose("Use **MFA** per the [Auth Sheet](cheatsheets/a.md).") == "Use MFA per the Auth Sheet."
+    assert _clean_prose("APT29 is a group. (Citation: White House 2021)") == "APT29 is a group."
+    assert _clean_prose("The value C# and issue #1 stay.") == "The value C# and issue #1 stay."
+
+
 def test_page_logo_matches_the_mascot_grid_and_scrollbars_are_styled():
     import re
 

@@ -230,13 +230,20 @@ def _trim(text: str, n: int) -> str:
 
 _CITATION = re.compile(r"\s*\(Citation:[^)]*\)")
 _MD_LINK = re.compile(r"\[([^\]]+)\]\((?:[^()]|\([^()]*\))*\)")
+_MD_ANCHOR = re.compile(r"\s*\{#[^}]*\}")
+_MD_HEADING = re.compile(r"(?:\A|\s)#{1,6}\s+")
+_MD_BOLD = re.compile(r"\*\*([^*]+)\*\*")
 
 
 def _clean_prose(text: str) -> str:
-    """Drop ATT&CK inline citation markers and flatten markdown links to their text,
-    so the answer reads as prose; full provenance stays in the sources panel."""
+    """Flatten source markup to prose: drop ATT&CK citation markers, flatten markdown
+    links to their text, and strip the heading, anchor and bold syntax that leaks from
+    OWASP sources. Full provenance stays in the sources panel."""
     text = _MD_LINK.sub(r"\1", text)
     text = _CITATION.sub("", text)
+    text = _MD_ANCHOR.sub("", text)
+    text = _MD_HEADING.sub(" ", text)
+    text = _MD_BOLD.sub(r"\1", text).replace("**", "")
     return re.sub(r"[ \t]{2,}", " ", text).strip()
 
 
