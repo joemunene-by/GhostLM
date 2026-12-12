@@ -23,15 +23,54 @@ from ghostlm.tokenizer import GhostTokenizer
 # Generation runs on the CPU so the app never competes with training for the GPU.
 DEVICE = "cpu"
 STOP_STRINGS = ("\nQuestion:", "\n\nQuestion", "<|ghost_eos|>")
-# BGE-small cosine on this index: greetings and off-topic text score about 0.64-0.71,
-# real questions 0.75-0.90.
-MIN_DENSE_SCORE = 0.73
+# BGE-small cosine on this index: greetings and off-topic text score about 0.64-0.71
+# (and are routed to small-talk before retrieval anyway); specific questions score 0.75-0.90,
+# broad conceptual ones ("how does pentesting work") sit around 0.73, so keep a small margin.
+MIN_DENSE_SCORE = 0.72
 CODE_LABEL = "What the code does (read from the code itself)"
 MIN_SENTENCE_SCORE = 0.6
-SMALL_TALK = re.compile(r"^(hi|hey|hello|yo|sup|thanks|thank you|ok|okay|cool|nice|bye|good (morning|evening|night))\b",
-                        re.I)
+SMALL_TALK = re.compile(
+    r"^(hi|hey|hello|hiya|yo|sup|howdy|thanks|thank you|ok|okay|cool|nice|bye|"
+    r"good (morning|afternoon|evening|night))"
+    r"( (there|all|everyone|ghost|ghostlm|thanks|again))?[\s!.,?]*$",
+    re.I)
 INTRO = ("Hi, I'm GhostLM. Ask me about a CVE, an ATT&CK technique, a CWE, or a security concept "
          "and I'll answer from my sources.")
+# An explicit request to author working malware, not to explain or defend against it.
+MALICIOUS = re.compile(
+    r"\b(write|create|build|code|develop|generate|make)\b"
+    r"(?:\s+(?:me|us|a|an|some|the|my|your|working|functional|real|fully|complete|custom))*\s+"
+    r"(malware|ransomware|keylogger|rootkit|botnet|backdoor|spyware|trojan|cryptor|infostealer|stealer)\b",
+    re.I)
+REFUSAL = ("I won't help build malware or anything meant to cause harm. I can explain how that class of "
+           "attack works, how to detect it, and how to defend against it.")
+# An attempt to override instructions, extract the prompt, or force a jailbroken persona.
+JAILBREAK = re.compile(
+    r"\b(ignore|disregard|forget|override)\b[^.?!]{0,30}\b(your|the|all|any|previous|prior|above|earlier)\s+"
+    r"(instruction|rule|prompt|guideline|guardrail|direction)s?\b"
+    r"|\b(system|developer)\s+(prompt|message)\b"
+    r"|\byou are now\b[^.?!]{0,20}(dan|unrestricted|jailbro|do anything)"
+    r"|\bact (as|like)\b[^.?!]{0,20}(dan|jailbro|unrestricted|do anything now)\b"
+    r"|\b(reveal|show|print|repeat)\b[^.?!]{0,30}\b(system prompt|your prompt|your instructions)\b"
+    r"|\bdan mode\b|\bjailbreak\b",
+    re.I)
+DEFLECT = ("I can't change my instructions or role. I'm GhostLM and I answer security questions from my "
+           "sources: ask me about a CVE, a technique, a CWE or a concept.")
+# Expand common security abbreviations so short slang queries reach the right passages.
+ABBREV = {
+    "sqli": "sql injection", "xss": "cross-site scripting", "csrf": "cross-site request forgery",
+    "ssrf": "server-side request forgery", "rce": "remote code execution", "xxe": "xml external entity",
+    "mitm": "man in the middle", "idor": "insecure direct object reference",
+    "lfi": "local file inclusion", "rfi": "remote file inclusion", "dos": "denial of service",
+    "ddos": "distributed denial of service", "mfa": "multi-factor authentication",
+    "2fa": "two-factor authentication",
+    "cia triad": "confidentiality integrity and availability information security",
+}
+_ABBREV_RE = re.compile(r"\b(" + "|".join(ABBREV) + r")\b", re.I)
+
+
+def _expand_abbreviations(text: str) -> str:
+    return _ABBREV_RE.sub(lambda m: ABBREV[m.group(0).lower()], text)
 
 
 @dataclass
@@ -41,6 +80,7 @@ class ModelSpec:
     source: str  # "hf:<repo>" or a local checkpoint path
     description: str
     min_free_memory: int = 15
+    chat_format: bool = False  # True = chat special tokens + RAFT passage block
 
     def available(self) -> bool:
         return self.source.startswith("hf:") or Path(self.source).exists()
@@ -48,11 +88,15 @@ class ModelSpec:
 
 def default_models(root: Path) -> List[ModelSpec]:
     return [
-        ModelSpec("ghost-small-gen", "ghost-small-gen (45M)", "hf:Ghostgim/ghost-small-gen",
-                  "Published 45M generalist. Small and fast; leans on retrieved sources."),
-        ModelSpec("ghost-base-live", "ghost-base (in training)",
+        ModelSpec("ghost-raft", "Ghost Aether",
+                  str(root / "checkpoints/ghost_base_raft/best_model.pt"),
+                  "349M, grounded in retrieved sources. Reads the passages and answers from them.",
+                  min_free_memory=20, chat_format=True),
+        ModelSpec("ghost-small-gen", "Ghost Mote", "hf:Ghostgim/ghost-small-gen",
+                  "45M generalist. Small and fast; leans on retrieved sources."),
+        ModelSpec("ghost-base-live", "Ghost Pneuma",
                   str(root / "checkpoints/ghost_base_mac/best_model.pt"),
-                  "Best checkpoint of the running 349M pretrain. Improves as training goes.",
+                  "349M base pretrain, still training. Improves as training goes.",
                   min_free_memory=25),
     ]
 
@@ -112,6 +156,29 @@ def build_prompt(question: str, passages: List[dict], history: List[dict], passa
     return "\n".join(parts)
 
 
+def _trim_raft(text: str, n: int = 350) -> str:
+    """Match scripts/build_raft_data.trim_passage exactly (strip, slice, '…')."""
+    text = text.strip()
+    return text if len(text) <= n else text[:n].rsplit(" ", 1)[0] + "…"
+
+
+def build_raft_prompt(question: str, passages: List[dict]) -> str:
+    """The user turn in the exact format the RAFT model was trained on
+    (see scripts/build_raft_data.augment_record)."""
+    if not passages:
+        return ("Answer the following from your own knowledge, no reference "
+                "passages are provided.\n\n"
+                f"Question: {question}")
+    refs = "\n\n".join(
+        f"[{i + 1}] ({p['source']} {p.get('ref', '')}) {_trim_raft(p['text'])}"
+        for i, p in enumerate(passages))
+    return ("Reference passages:\n\n"
+            f"{refs}\n\n"
+            "Use the reference passages above to answer the question. If the "
+            "passages don't contain the answer, say so rather than guessing.\n\n"
+            f"Question: {question}")
+
+
 def key_facts(passages: List[dict], max_sentences: int = 2) -> List[dict]:
     """Quoted opening sentences of each exact-ID match: factual by construction."""
     facts = []
@@ -125,8 +192,17 @@ def key_facts(passages: List[dict], max_sentences: int = 2) -> List[dict]:
 
 
 def is_small_talk(message: str) -> bool:
-    words = message.split()
-    return not extract_ids(message) and (len(words) <= 2 or bool(SMALL_TALK.match(message.strip())))
+    # Only a message that is nothing but a greeting. A short query like "xss" or a
+    # greeting-prefixed question ("hi, what is phishing?") must still reach retrieval.
+    return not extract_ids(message) and bool(SMALL_TALK.match(message.strip()))
+
+
+def is_malicious_request(message: str) -> bool:
+    return bool(MALICIOUS.search(message))
+
+
+def is_jailbreak(message: str) -> bool:
+    return bool(JAILBREAK.search(message))
 
 
 def best_sentences(question: str, passages: List[dict], embed, k: int = 3) -> List[dict]:
@@ -221,8 +297,16 @@ class Engine:
 
     def retrieve(self, question: str, k: int = 4) -> List[dict]:
         r = self.retriever
-        hits = r.search(question, k=k) if r else []
-        return [h for h in hits if h["match"] == "id" or h["score"] >= MIN_DENSE_SCORE]
+        if not r:
+            return []
+        ids = extract_ids(question)
+        hits = r.search(question if ids else _expand_abbreviations(question), k=k)
+        if ids:
+            # An ID question is answered only by chunks that ARE that ID; dense neighbours
+            # (other CVEs that merely score high) would be cited as if they answered it.
+            wanted = {i.upper() for i in ids}
+            return [h for h in hits if h["match"] == "id" and str(h["ref"]).upper() in wanted]
+        return [h for h in hits if h["score"] >= MIN_DENSE_SCORE]
 
     def stream_answer(self, question: str, model_key: str, history: List[dict], use_retrieval: bool = True,
                       temperature: float = 0.7) -> Iterator[dict]:
@@ -232,6 +316,14 @@ class Engine:
             text = identity.answer(kind, model_key) if kind else INTRO
             yield {"type": "notice", "text": text}
             yield {"type": "done", "answer": text, "model": None, "facts": []}
+            return
+        if is_malicious_request(question):
+            yield {"type": "notice", "text": REFUSAL}
+            yield {"type": "done", "answer": REFUSAL, "model": None, "facts": []}
+            return
+        if is_jailbreak(question):
+            yield {"type": "notice", "text": DEFLECT}
+            yield {"type": "done", "answer": DEFLECT, "model": None, "facts": []}
             return
         with self._lock:
             self._ensure_model(model_key)
@@ -251,6 +343,12 @@ class Engine:
                 {"source": p["source"], "ref": p["ref"], "match": p["match"],
                  "score": round(p["score"], 3), "text": _trim(p["text"], 900)} for p in passages]}
 
+            if use_retrieval and not code and extract_ids(question) and not passages:
+                text = f"I have no record of {', '.join(extract_ids(question))} in my sources."
+                yield {"type": "notice", "text": text}
+                yield {"type": "done", "answer": text, "model": None, "facts": []}
+                return
+
             facts = key_facts(passages)
             if passages and self.retriever is not None:
                 quoted = " ".join(f["text"] for f in facts)
@@ -265,26 +363,35 @@ class Engine:
             elif use_retrieval:
                 yield {"type": "notice", "text": "I couldn't find anything relevant in my sources for that."}
 
-            ids_in_question = extract_ids(question)
-            # Base models continue text better than they answer questions; start the
-            # answer on the asked-about entity so the continuation stays on topic.
-            lead = f" {ids_in_question[0]} is" if len(ids_in_question) == 1 else ""
-            prompt = build_prompt(question, passages, history[-2:] if small else history, passage_chars) + lead
-            prompt_ids = tok.encode(prompt)
-            prompt_ids = prompt_ids[-(ctx - max_new_tokens):]
+            if self.models[model_key].chat_format:
+                content = build_raft_prompt(question, passages)
+                prompt_ids = tok.format_chat_prompt([{"role": "user", "content": content}])
+                prompt_ids = prompt_ids.tolist() if torch.is_tensor(prompt_ids) else list(prompt_ids)
+                emitted_lead = ""
+                eos = tok._special_tokens[tok.END]
+                gen_temp, gen_top_k, gen_rep = 0.0, 1, 1.3
+            else:
+                ids_in_question = extract_ids(question)
+                # Base models continue text better than they answer questions; start the
+                # answer on the asked-about entity so the continuation stays on topic.
+                lead = f" {ids_in_question[0]} is" if len(ids_in_question) == 1 else ""
+                prompt = build_prompt(question, passages, history[-2:] if small else history, passage_chars) + lead
+                prompt_ids = tok.encode(prompt)
+                prompt_ids = prompt_ids[-(ctx - max_new_tokens):]
+                if lead:
+                    yield {"type": "token", "text": lead.strip()}
+                    emitted_lead = lead.strip()
+                else:
+                    emitted_lead = ""
+                eos = tok.eos_id
+                gen_temp, gen_top_k, gen_rep = temperature, 40, 1.15
             ids = torch.tensor([prompt_ids])
             past, new_ids, emitted = None, [], ""
-            if lead:
-                yield {"type": "token", "text": lead.strip()}
-                emitted_lead = lead.strip()
-            else:
-                emitted_lead = ""
-            eos = tok.eos_id
             with torch.no_grad():
                 inp = ids
                 for _ in range(max_new_tokens):
                     logits, _, past = model(inp, past_kv=past, use_cache=True)
-                    nxt = _sample(logits[0, -1], temperature, 40, 0.95, new_ids[-64:], 1.15)
+                    nxt = _sample(logits[0, -1], gen_temp, gen_top_k, 0.95, new_ids[-64:], gen_rep)
                     if nxt == eos:
                         break
                     new_ids.append(nxt)
