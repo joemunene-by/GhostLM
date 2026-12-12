@@ -306,7 +306,7 @@ class Engine:
         r = self.retriever
         if not r:
             return []
-        ids = extract_ids(question)
+        ids = r.resolve(question)
         hits = r.search(question if ids else _expand_abbreviations(question), k=k)
         if ids:
             # An ID question is answered only by chunks that ARE that ID; dense neighbours
