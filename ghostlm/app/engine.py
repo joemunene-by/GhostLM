@@ -382,8 +382,21 @@ class Engine:
                 facts = [{"text": line} for line in codeview.outline(question)]
                 yield {"type": "tool", "name": "read_code", "detail": codeview.language(question) or "code"}
                 yield {"type": "facts", "facts": facts, "label": CODE_LABEL}
+                answer = "\n".join(f["text"] for f in facts)
+                yield {"type": "done", "answer": answer, "model": None, "facts": facts}
+                return
             elif facts:
+                # The 349M fabricates attributions and citations when it free-generates;
+                # the retrieved sentences are faithful, so answer with them directly.
                 yield {"type": "facts", "facts": facts}
+                answer = "\n\n".join(f["text"].strip().lstrip("-").strip() for f in facts)
+                yield {"type": "done", "answer": answer, "model": None, "facts": facts}
+                return
+
+            if use_retrieval and passages:
+                answer = passages[0]["text"].strip()
+                yield {"type": "done", "answer": answer, "model": None, "facts": facts}
+                return
 
             if self.models[model_key].chat_format:
                 content = build_raft_prompt(question, passages)
