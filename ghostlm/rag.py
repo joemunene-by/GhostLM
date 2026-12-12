@@ -145,7 +145,7 @@ class HybridRetriever:
         for ident in extract_ids(query):
             # Chunks that name the ID in their ref are the record itself, not a mention.
             ranked = sorted(self.id_index.get(ident, []),
-                            key=lambda i: ident not in str(self.chunks[i].get("ref", "")).upper())
+                            key=lambda i: str(self.chunks[i].get("ref", "")).upper() != ident)
             for i in ranked:
                 if len(hits) >= k:
                     break
