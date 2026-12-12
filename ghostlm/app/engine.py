@@ -349,6 +349,12 @@ class Engine:
                 yield {"type": "done", "answer": text, "model": None, "facts": []}
                 return
 
+            if use_retrieval and not code and not passages:
+                text = "I couldn't find anything relevant in my sources for that."
+                yield {"type": "notice", "text": text}
+                yield {"type": "done", "answer": text, "model": None, "facts": []}
+                return
+
             facts = key_facts(passages)
             if passages and self.retriever is not None:
                 quoted = " ".join(f["text"] for f in facts)
@@ -360,8 +366,6 @@ class Engine:
                 yield {"type": "facts", "facts": facts, "label": CODE_LABEL}
             elif facts:
                 yield {"type": "facts", "facts": facts}
-            elif use_retrieval:
-                yield {"type": "notice", "text": "I couldn't find anything relevant in my sources for that."}
 
             if self.models[model_key].chat_format:
                 content = build_raft_prompt(question, passages)
