@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Optional
 
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel
 
@@ -25,12 +26,13 @@ from ghostlm.app.engine import Engine
 ROOT = Path(__file__).resolve().parents[2]
 STATIC = Path(__file__).with_name("static")
 DEFAULT_CHAT_DIR = Path.home() / "Library/Application Support/GhostLM/chats"
+DESKTOP_ORIGINS = ["tauri://localhost", "http://tauri.localhost", "http://localhost:1420"]
 
 
 class ChatRequest(BaseModel):
     message: str
     chat_id: Optional[str] = None
-    model: str = "ghost-small-gen"
+    model: str = "ghost-raft"
     use_retrieval: bool = True
 
 
@@ -39,6 +41,8 @@ def create_app(engine: Optional[Engine] = None, chat_dir: Path = DEFAULT_CHAT_DI
     engine = engine or Engine(ROOT)
     chat_dir.mkdir(parents=True, exist_ok=True)
     app = FastAPI(title="GhostLM")
+    # The desktop app's webview loads from its own origin (and Vite in dev), not from this server.
+    app.add_middleware(CORSMiddleware, allow_origins=DESKTOP_ORIGINS, allow_methods=["*"], allow_headers=["*"])
 
     def chat_path(chat_id: str) -> Path:
         if not chat_id.replace("-", "").isalnum():

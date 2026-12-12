@@ -16,22 +16,34 @@ MODEL_FACTS = {
     "ghost-small-gen": {"size": "about 45 million parameters", "trained": "as a smaller published generalist"},
     "ghost-base-live": {"size": "about 349 million parameters across 30 transformer layers",
                         "trained": "on a Mac mini (Apple M4)"},
+    "ghost-raft": {"size": "about 349 million parameters across 30 transformer layers",
+                   "trained": "on a Mac mini (Apple M4), then retrieval-tuned (RAFT) to answer from sources"},
 }
-DEFAULT_MODEL = "ghost-base-live"
+DEFAULT_MODEL = "ghost-raft"
 
 _INTENTS = [
     ("maker_work", r"\bwhat (else|other)\b.*\b(joe|munene|he|builder|creator)\b.*\b(built|made|work|project)"
                    r"|\b(joe|munene)('s|s)? (other |)?(projects|work|tools|repos|portfolio|background)\b"
                    r"|\bwho is joe( munene)?\b|\btell me about (joe|your (builder|creator|maker))\b"
                    r"|\bghostsuite\b"),
-    ("builder", r"\bwho\b.*\b(built|build|made|make|created|create|trained|train|develop(ed)?|wrote|owns?)\b.*\byou\b"
+    ("builder", r"\bwho\b[^?.!]{0,20}\b(built|build|made|make|created|create|trained|train|develop(ed)?|wrote|owns?) (you|ghostlm)\b"
                 r"|\byour (creator|builder|maker|developer|author|owner)\b|\bwho (is|'s) behind you\b"),
     ("origin", r"\bare you\b.*\b(chatgpt|gpt-?\d|openai|llama|claude|gemini|mistral|a fine-?tune|based on)\b"
                r"|\bwhat model are you\b|\bwhat are you based on\b"),
-    ("size", r"\bhow (big|large|many parameters)\b.*\byou\b|\byour (size|parameter count)\b"),
+    ("size", r"\bhow (big|large) (are|r) (you|ghostlm)\b|\bhow many parameters\b|\byour (size|parameter count)\b"),
     ("training", r"\bhow (were|was) you (trained|made|built)\b|\byour training( data)?\b|\bwhat were you trained on\b"),
-    ("abilities", r"\bwhat can you do\b|\bwhat are you (good at|for)\b|\bhow can you help\b"),
-    ("who", r"\bwho are you\b|\bwhat('s| is) your name\b|\b(tell me|talk) about yourself\b|\bwhat are you\b"
+    ("abilities", r"\b(what (can|could) you (really |actually |even |basically )?help( me| us)?( with| out)?"
+                  r"|how (can|do|could|should) you help( me| us| out)?"
+                  r"|what can you help( me| us)?( with)?"
+                  r"|what (can|could) you (really |actually |even |basically )?do"
+                  r"|what (do|are) you (good at|used for|for|capable of)"
+                  r"|what do you do|what (else )?can you do"
+                  r"|what are your (capabilities|abilities|features|strengths)"
+                  r"|what (kind of )?(questions|things) can i ask"
+                  r"|are you (any )?(good|useful))"
+                  r"( for me| for us| exactly| here| then| right now| today)?[\s?.!]*$"),
+    ("who", r"\bwho are you\b|\bwhat('s| is) your name\b|\b(tell me|talk) about yourself\b"
+            r"|\bwhat are you( exactly| then| anyway)?[\s?.!]*$"
             r"|\bintroduce yourself\b|\bwho am i (talking|speaking|chatting) (to|with)\b"),
 ]
 
