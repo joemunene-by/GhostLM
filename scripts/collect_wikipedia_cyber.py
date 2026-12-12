@@ -34,6 +34,19 @@ from typing import List, Optional, Set
 WIKI_API = "https://en.wikipedia.org/w/api.php"
 USER_AGENT = "GhostLM-CyberCorpus/0.6 (research; github.com/joemunene-by/GhostLM)"
 
+# Core security concepts a security assistant must know. The category BFS below
+# reaches these only by chance, so they are always fetched. Redirect titles (e.g.
+# "Reverse shell" -> "Shell shoveling") resolve via redirects=1 in get_extract.
+SEED_TITLES = [
+    "Defense in depth (computing)", "Reverse shell",
+    "Computer security incident management", "Sandbox (computer security)",
+    "Principle of least privilege", "Privilege escalation",
+    "Zero-day vulnerability", "Rootkit", "Ransomware", "Keylogger",
+    "Public key infrastructure", "Security operations center",
+    "Vulnerability (computer security)", "Exploit (computer security)",
+    "Encryption", "Penetration test", "Social engineering (security)",
+]
+
 
 def parse_args() -> argparse.Namespace:
     """CLI args."""
@@ -105,6 +118,7 @@ def get_extract(title: str, request_delay: float) -> str:
         "prop": "extracts",
         "explaintext": 1,
         "exsectionformat": "plain",
+        "redirects": 1,
         "titles": title,
     }
     data = api_call(params)
@@ -160,8 +174,14 @@ def main() -> None:
                     queue.append((sc, depth + 1))
         print(f"  [{cat}] +{len(new_arts)} articles (total queued: {len(article_titles)})")
 
+    # Always include the curated core concepts, ahead of the crawl results.
+    seed_new = [t for t in SEED_TITLES if t not in article_set and t not in seen]
+    for t in seed_new:
+        article_set.add(t)
+    article_titles = seed_new + article_titles
+
     article_titles = article_titles[: max(0, args.max_articles - len(seen))]
-    print(f"\nFetching {len(article_titles)} articles...")
+    print(f"\nFetching {len(article_titles)} articles ({len(seed_new)} seeded)...")
 
     out_fh = out_path.open("a", encoding="utf-8", buffering=1)
     written = 0
