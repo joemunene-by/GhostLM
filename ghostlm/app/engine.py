@@ -228,6 +228,18 @@ def _trim(text: str, n: int) -> str:
     return text if len(text) <= n else text[:n].rsplit(" ", 1)[0] + "..."
 
 
+_CITATION = re.compile(r"\s*\(Citation:[^)]*\)")
+_MD_LINK = re.compile(r"\[([^\]]+)\]\((?:[^()]|\([^()]*\))*\)")
+
+
+def _clean_prose(text: str) -> str:
+    """Drop ATT&CK inline citation markers and flatten markdown links to their text,
+    so the answer reads as prose; full provenance stays in the sources panel."""
+    text = _MD_LINK.sub(r"\1", text)
+    text = _CITATION.sub("", text)
+    return re.sub(r"[ \t]{2,}", " ", text).strip()
+
+
 def _sample(logits: torch.Tensor, temperature: float, top_k: int, top_p: float,
             recent: List[int], repetition_penalty: float) -> int:
     logits = logits.clone()
@@ -366,10 +378,10 @@ class Engine:
             if use_retrieval and not code and id_hits:
                 # Exact-ID records carry precise fields (dates, CWEs); let the model
                 # regenerate them and it confabulates, so return the source verbatim.
-                facts = key_facts(id_hits)
+                facts = [{**f, "text": _clean_prose(f["text"])} for f in key_facts(id_hits)]
                 if facts:
                     yield {"type": "facts", "facts": facts}
-                answer = "\n\n".join(p["text"] for p in id_hits)
+                answer = _clean_prose("\n\n".join(p["text"] for p in id_hits))
                 yield {"type": "done", "answer": answer, "model": None, "facts": facts}
                 return
 
@@ -388,13 +400,14 @@ class Engine:
             elif facts:
                 # The 349M fabricates attributions and citations when it free-generates;
                 # the retrieved sentences are faithful, so answer with them directly.
+                facts = [{**f, "text": _clean_prose(f["text"]).lstrip("-").strip()} for f in facts]
                 yield {"type": "facts", "facts": facts}
-                answer = "\n\n".join(f["text"].strip().lstrip("-").strip() for f in facts)
+                answer = "\n\n".join(f["text"] for f in facts if f["text"])
                 yield {"type": "done", "answer": answer, "model": None, "facts": facts}
                 return
 
             if use_retrieval and passages:
-                answer = passages[0]["text"].strip()
+                answer = _clean_prose(passages[0]["text"])
                 yield {"type": "done", "answer": answer, "model": None, "facts": facts}
                 return
 
