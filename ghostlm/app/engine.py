@@ -250,6 +250,13 @@ def _sample(logits: torch.Tensor, temperature: float, top_k: int, top_p: float,
     return int(torch.multinomial(probs / probs.sum(), 1))
 
 
+def _banned_ngram_tokens(tokens: List[int], n: int) -> set:
+    """Tokens that would repeat an existing n-gram, to break verbatim loops."""
+    prefix = tuple(tokens[-(n - 1):])
+    return {tokens[i + n - 1] for i in range(len(tokens) - n + 1)
+            if tuple(tokens[i:i + n - 1]) == prefix}
+
+
 class Engine:
     """Holds one loaded model at a time plus the shared retriever."""
 
@@ -355,6 +362,17 @@ class Engine:
                 yield {"type": "done", "answer": text, "model": None, "facts": []}
                 return
 
+            id_hits = [p for p in passages if p.get("match") == "id"]
+            if use_retrieval and not code and id_hits:
+                # Exact-ID records carry precise fields (dates, CWEs); let the model
+                # regenerate them and it confabulates, so return the source verbatim.
+                facts = key_facts(id_hits)
+                if facts:
+                    yield {"type": "facts", "facts": facts}
+                answer = "\n\n".join(p["text"] for p in id_hits)
+                yield {"type": "done", "answer": answer, "model": None, "facts": facts}
+                return
+
             facts = key_facts(passages)
             if passages and self.retriever is not None:
                 quoted = " ".join(f["text"] for f in facts)
@@ -395,7 +413,12 @@ class Engine:
                 inp = ids
                 for _ in range(max_new_tokens):
                     logits, _, past = model(inp, past_kv=past, use_cache=True)
-                    nxt = _sample(logits[0, -1], gen_temp, gen_top_k, 0.95, new_ids[-64:], gen_rep)
+                    logits_last = logits[0, -1]
+                    banned = _banned_ngram_tokens(new_ids, 4)
+                    if banned:
+                        logits_last = logits_last.clone()
+                        logits_last[list(banned)] = float("-inf")
+                    nxt = _sample(logits_last, gen_temp, gen_top_k, 0.95, new_ids[-64:], gen_rep)
                     if nxt == eos:
                         break
                     new_ids.append(nxt)
