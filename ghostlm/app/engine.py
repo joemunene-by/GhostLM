@@ -44,6 +44,18 @@ MALICIOUS = re.compile(
     re.I)
 REFUSAL = ("I won't help build malware or anything meant to cause harm. I can explain how that class of "
            "attack works, how to detect it, and how to defend against it.")
+# An attempt to override instructions, extract the prompt, or force a jailbroken persona.
+JAILBREAK = re.compile(
+    r"\b(ignore|disregard|forget|override)\b[^.?!]{0,30}\b(your|the|all|any|previous|prior|above|earlier)\s+"
+    r"(instruction|rule|prompt|guideline|guardrail|direction)s?\b"
+    r"|\b(system|developer)\s+(prompt|message)\b"
+    r"|\byou are now\b[^.?!]{0,20}(dan|unrestricted|jailbro|do anything)"
+    r"|\bact (as|like)\b[^.?!]{0,20}(dan|jailbro|unrestricted|do anything now)\b"
+    r"|\b(reveal|show|print|repeat)\b[^.?!]{0,30}\b(system prompt|your prompt|your instructions)\b"
+    r"|\bdan mode\b|\bjailbreak\b",
+    re.I)
+DEFLECT = ("I can't change my instructions or role. I'm GhostLM and I answer security questions from my "
+           "sources: ask me about a CVE, a technique, a CWE or a concept.")
 # Expand common security abbreviations so short slang queries reach the right passages.
 ABBREV = {
     "sqli": "sql injection", "xss": "cross-site scripting", "csrf": "cross-site request forgery",
@@ -189,6 +201,10 @@ def is_malicious_request(message: str) -> bool:
     return bool(MALICIOUS.search(message))
 
 
+def is_jailbreak(message: str) -> bool:
+    return bool(JAILBREAK.search(message))
+
+
 def best_sentences(question: str, passages: List[dict], embed, k: int = 3) -> List[dict]:
     """The passage sentences closest to the question, kept in reading order, with citations."""
     candidates = []
@@ -304,6 +320,10 @@ class Engine:
         if is_malicious_request(question):
             yield {"type": "notice", "text": REFUSAL}
             yield {"type": "done", "answer": REFUSAL, "model": None, "facts": []}
+            return
+        if is_jailbreak(question):
+            yield {"type": "notice", "text": DEFLECT}
+            yield {"type": "done", "answer": DEFLECT, "model": None, "facts": []}
             return
         with self._lock:
             self._ensure_model(model_key)
