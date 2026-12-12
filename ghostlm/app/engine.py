@@ -52,6 +52,7 @@ ABBREV = {
     "lfi": "local file inclusion", "rfi": "remote file inclusion", "dos": "denial of service",
     "ddos": "distributed denial of service", "mfa": "multi-factor authentication",
     "2fa": "two-factor authentication",
+    "cia triad": "confidentiality integrity and availability information security",
 }
 _ABBREV_RE = re.compile(r"\b(" + "|".join(ABBREV) + r")\b", re.I)
 
