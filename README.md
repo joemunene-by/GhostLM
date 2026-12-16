@@ -13,16 +13,16 @@
 
 A decoder-only language model written and trained from scratch: tokenizer, attention, optimizer, training loop, evaluation and serving. No pretrained weights and no `AutoModel.from_pretrained`. It is a small generalist (general knowledge, code, math) whose deepest domain is cybersecurity.
 
-The repository is the whole system, not only the model: a multi-domain corpus pipeline, PyTorch and MLX trainers, a statistical eval suite, a tool-using agent runtime, retrieval, and four ways to serve it.
+The repository is the whole system, not only the model: a multi-domain corpus pipeline, PyTorch, MLX and JAX/TPU trainers, a statistical eval suite, a tool-using agent runtime, retrieval, and four ways to serve it.
 
 ## Status
 
-As of 2026-10-12.
+As of 2026-12-16.
 
 | | |
 |---|---|
 | **Published model** | [`ghost-small-gen`](https://huggingface.co/Ghostgim/ghost-small-gen), 45M parameters, on Hugging Face |
-| **In training** | `ghost-base`, 349M parameters, step 4,373 of 15,000, validation loss 2.76 |
+| **In training** | `ghost-base`, 349M parameters, restarted from scratch on a broadened 490M-token generalist corpus. Early in a 30,000-step run (around step 1,000), training loss down from 10.9 at init to about 4.3 and still falling |
 | **Hardware** | One 16 GB Mac mini M4, training in the background with MLX |
 | **Next** | Four domain experts, merged into a mixture-of-experts model, then chat tuning. All automated |
 | **Tests** | 662, run on Python 3.10 and 3.13 in CI |
@@ -30,7 +30,7 @@ As of 2026-10-12.
 ## What is in the box
 
 - **Model.** Pre-norm transformer with RoPE, SwiGLU, RMSNorm, grouped-query attention, QK-norm, intra-document attention masking, a KV cache, and an optional mixture-of-experts feed-forward. Every layer is hand-written in [`ghostlm/model.py`](ghostlm/model.py).
-- **Two training backends.** PyTorch (CUDA, MPS, multi-GPU DDP) and an MLX port that is about twice as fast on Apple Silicon. Both read the same checkpoints.
+- **Three training backends.** PyTorch (CUDA, MPS, multi-GPU DDP), an MLX port that is about twice as fast on Apple Silicon, and a JAX port for TPU. All read the same checkpoints.
 - **Optimizers.** AdamW, Muon and NorMuon, with cosine or warmup-stable-decay schedules and a multi-stage domain curriculum.
 - **Unattended training.** A supervisor that trains whenever the machine is idle, pauses for memory pressure, resumes from its own checkpoints, evaluates on a schedule and backs up to Hugging Face.
 - **Corpus pipeline.** Collectors for 27 sources, near-duplicate removal, benchmark decontamination, and a leakage-proof train/val split.
@@ -92,9 +92,9 @@ python -m ghostlm.app --port 8091
 | Position, norm | RoPE, RMSNorm, pre-norm blocks |
 | Context | 1,024 tokens |
 | Tokenizer | GPT-2 BPE plus 7 special tokens |
-| Optimizer | NorMuon with cautious weight decay, warmup-stable-decay schedule, peak LR 5e-4 |
+| Optimizer | NorMuon with cautious weight decay, cosine schedule, 2,000-step warmup, peak LR 2e-4 |
 | Batch | 65,536 tokens per step (64 sequences as 32 micro-batches) |
-| Budget | 15,000 steps, about 1B tokens |
+| Budget | 30,000 steps, about 2B tokens (roughly four passes over the corpus) |
 
 Design notes are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/ghost_base_spec.md](docs/ghost_base_spec.md).
 
@@ -120,18 +120,16 @@ Measured on the M4, ghost-base trains at about 775 tokens per second with MLX, a
 
 ## Corpus
 
-The ghost-base run trains on 396M tokens across six domains, after near-duplicate removal and benchmark decontamination.
+The ghost-base base pretrain trains on a broad generalist corpus across four domains, after near-duplicate removal and benchmark decontamination. The mix below is the target budget (500M tokens); the actual total after cleaning is 490M.
 
 | Domain | Tokens | Share |
 |---|---:|---:|
-| General web | 114.3M | 28.9% |
-| Cybersecurity | 109.6M | 27.7% |
-| Code | 78.4M | 19.8% |
-| Math | 51.1M | 12.9% |
-| Knowledge | 39.8M | 10.1% |
-| Instruction | 2.3M | 0.6% |
+| General web | 210M | 42% |
+| Code | 150M | 30% |
+| Math | 70M | 14% |
+| Knowledge | 70M | 14% |
 
-Sources include FineWeb-Edu, Wikipedia, open-web-math, permissively licensed source code in 15 languages, NVD, MITRE ATT&CK, CAPEC, CWE, OWASP, Exploit-DB, NIST SP 800, security RFCs and CTF writeups. Per-source counts, licenses and reproduction commands are in [CORPUS.md](CORPUS.md).
+Security depth is not baked into the base corpus. It is added afterwards in the cybersecurity expert phase. General-web text comes from FineWeb-Edu and other filtered web sources, code from permissively licensed repositories, math from open-web-math, and knowledge from Wikipedia. The security corpora (NVD, MITRE ATT&CK, CAPEC, CWE, OWASP, Exploit-DB, NIST SP 800, security RFCs, CTF writeups) feed the expert phase. Per-source counts, licenses and reproduction commands are in [CORPUS.md](CORPUS.md).
 
 ## Results
 
@@ -149,9 +147,9 @@ Full benchmark sets. Details and confidence intervals in [docs/scorecard.md](doc
 | SecQA | 210 | 34.3% |
 | CTF eval | 30 | 63.3% |
 
-### ghost-base (349M, in training)
+### ghost-base, prior cyber-corpus run (349M)
 
-Interim checks on 200-question samples (30 for CTF, 120 for math), so the intervals are wide. These are progress markers, not final results.
+These numbers are from the earlier cyber-weighted run (the October pretrain), on 200-question samples (30 for CTF, 120 for math), so the intervals are wide. The current generalist restart is only about 1,000 steps in and has no benchmark numbers yet, just a steadily falling train and validation loss. These remain the most recent ghost-base evals and show the pattern to expect.
 
 | Benchmark | Step 1,501 | Step 3,076 |
 |---|---:|---:|
@@ -166,7 +164,7 @@ Interim checks on 200-question samples (30 for CTF, 120 for math), so the interv
 
 - Security knowledge is the clear signal. It is well above chance and still rising.
 - General reasoning and math are at chance. At this size and token budget that is expected, and the math expert phase exists to address it.
-- The run is about 1B tokens for a 349M model, several times less data than a model this size wants. Expect fluent, on-topic text with unreliable facts. This is why the chat app answers from retrieved sources and cites them.
+- The run is about 2B tokens for a 349M model, still several times less data than a model this size wants. Expect fluent, on-topic text with unreliable facts. This is why the chat app answers from retrieved sources and cites them.
 - The earlier ghost-small line showed the same pattern: steady gains on multiple choice, near zero on free-form fact recall. That history, with every table, is in [docs/project_history.md](docs/project_history.md).
 
 ## Using a model
