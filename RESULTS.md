@@ -10,6 +10,18 @@ The generalist pivot is measured with `scripts/scorecard.py`, which scores a che
 
 **Peer reference band (50-360M class, published zero-shot %):** random 25; Pythia-160M ARC-Easy 43.5 / ARC-Challenge 18.8; ~111M OpenBookQA 27.8 / ARC-Easy 34.8; SmolLM2-360M ARC-Challenge 36.6. "Competitive for 50-100M": ARC-Easy 35-45%, OpenBookQA 25-35%.
 
+**ghost-base, published as GhostLM-base-2b (348.8M, from scratch, Kaggle T4, 30,000 steps, about 7.9B tokens over 2.0B unique, final val_loss 3.8658), scored 2026-12-29** on the full sets, 4 permutations, bootstrap 95% CI:
+
+| Benchmark | n | ghost-base (349M) | 95% CI | vs random | ghost-small-gen (45M) |
+|---|---:|---:|---:|:--:|---:|
+| ARC-Easy | 2365 | **25.6%** | 24.0-27.1 | ~ | 27.2% |
+| ARC-Challenge | 1165 | **28.2%** | 26.0-30.5 | + | 24.3% |
+| OpenBookQA | 500 | **30.9%** | 27.4-34.6 | + | 27.4% |
+| SecQA (cyber) | 210 | **52.4%** | 46.5-58.1 | + | 34.3% |
+| Math (numeracy) | 150 | **22.5%** | 16.2-29.3 | ~ | n/a |
+
+Honest read: the 8x larger base moves ARC-Challenge and OpenBookQA from chance to significantly above it and lifts SecQA by 18 points, though its pretrain mix (general web, diverse web, math, knowledge) contained no security corpora. ARC-Easy and math stay at chance. The CTF set was not rerun. Free-form generation is fluent but confabulates and repeats, as expected before chat SFT.
+
 **ghost-small-gen (~45M, from scratch, MPS, 30,000 steps, final val_loss 3.76):** trained on the decontaminated generalist corpus with intra-document attention masking + multi-stage domain curriculum. Final scorecard on the full benchmark sets (full detail and training progression in [`docs/scorecard.md`](docs/scorecard.md)):
 
 | Benchmark | n | GhostLM (45M) | 95% CI | vs random | Peer reference |
