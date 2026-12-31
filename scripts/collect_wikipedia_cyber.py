@@ -45,6 +45,7 @@ SEED_TITLES = [
     "Public key infrastructure", "Security operations center",
     "Vulnerability (computer security)", "Exploit (computer security)",
     "Encryption", "Penetration test", "Social engineering (security)",
+    "Common Vulnerabilities and Exposures", "Capture the flag (cybersecurity)",
 ]
 
 
