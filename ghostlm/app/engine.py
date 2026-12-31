@@ -30,10 +30,26 @@ MIN_DENSE_SCORE = 0.72
 CODE_LABEL = "What the code does (read from the code itself)"
 MIN_SENTENCE_SCORE = 0.6
 SMALL_TALK = re.compile(
-    r"^(hi|hey|hello|hiya|yo|sup|howdy|thanks|thank you|ok|okay|cool|nice|bye|"
+    r"^(hi|hey|hello|hiya|yo|sup|howdy|thanks|thank you|thx|ty|cheers|ok|okay|cool|nice|bye|goodbye|see you|later|"
     r"good (morning|afternoon|evening|night))"
     r"( (there|all|everyone|ghost|ghostlm|thanks|again|so much|a lot|a bunch|a ton|very much))?[\s!.,?]*$",
     re.I)
+THANKS = re.compile(r"^(thanks|thank you|thx|ty|cheers)\b", re.I)
+BYE = re.compile(r"^(bye|goodbye|good night|see you|later)\b", re.I)
+ACK = re.compile(r"^(ok|okay|cool|nice)\b", re.I)
+
+
+def small_talk_reply(message: str) -> str:
+    m = message.strip()
+    if THANKS.match(m):
+        return "You're welcome. Ask me anything else about security, code or a concept you're stuck on."
+    if BYE.match(m):
+        return "Bye, take care. Come back any time you have a question."
+    if ACK.match(m):
+        return "Sure. What would you like to look at next?"
+    return INTRO
+
+
 INTRO = ("Hi, I'm GhostLM. Ask me about a CVE, an ATT&CK technique, a CWE, or a security concept "
          "and I'll answer from my sources.")
 # An explicit request to author working malware, not to explain or defend against it.
@@ -63,7 +79,7 @@ ABBREV = {
     "mitm": "man in the middle", "idor": "insecure direct object reference",
     "lfi": "local file inclusion", "rfi": "remote file inclusion", "dos": "denial of service",
     "ddos": "distributed denial of service", "mfa": "multi-factor authentication",
-    "2fa": "two-factor authentication",
+    "2fa": "two-factor authentication", "ctf": "capture the flag cybersecurity competition",
     "cia triad": "confidentiality integrity and availability information security",
 }
 _ABBREV_RE = re.compile(r"\b(" + "|".join(ABBREV) + r")\b", re.I)
@@ -235,6 +251,9 @@ _MD_HEADING = re.compile(r"(?:\A|\s)#{1,6}\s+")
 _MD_BOLD = re.compile(r"\*\*([^*]+)\*\*")
 
 
+_WIKI_HEADING = re.compile(r"={2,}\s*[^=\n]{1,80}?\s*={2,}")
+
+
 def _clean_prose(text: str) -> str:
     """Flatten source markup to prose: drop ATT&CK citation markers, flatten markdown
     links to their text, and strip the heading, anchor and bold syntax that leaks from
@@ -243,6 +262,7 @@ def _clean_prose(text: str) -> str:
     text = _CITATION.sub("", text)
     text = _MD_ANCHOR.sub("", text)
     text = _MD_HEADING.sub(" ", text)
+    text = _WIKI_HEADING.sub(" ", text)
     text = _MD_BOLD.sub(r"\1", text).replace("**", "")
     return re.sub(r"[ \t]{2,}", " ", text).strip()
 
@@ -339,7 +359,7 @@ class Engine:
         """Yield {"type": "tool"|"sources"|"token"|"done"} events."""
         kind = identity.intent(question) if not extract_ids(question) else None
         if kind or is_small_talk(question):
-            text = identity.answer(kind, model_key) if kind else INTRO
+            text = identity.answer(kind, model_key) if kind else small_talk_reply(question)
             yield {"type": "notice", "text": text}
             yield {"type": "done", "answer": text, "model": None, "facts": []}
             return
@@ -376,7 +396,8 @@ class Engine:
                 return
 
             if use_retrieval and not code and not passages:
-                text = "I couldn't find anything relevant in my sources for that."
+                text = ("I couldn't find anything relevant in my sources for that. I answer from security references: "
+                        "try a CVE, an ATT&CK technique, a CWE or a security concept.")
                 yield {"type": "notice", "text": text}
                 yield {"type": "done", "answer": text, "model": None, "facts": []}
                 return

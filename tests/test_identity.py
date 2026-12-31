@@ -59,3 +59,27 @@ def test_app_answers_identity_without_loading_a_model(tmp_path):
     events = list(eng.stream_answer("Who built you?", "ghost-base-live", []))
     assert events[-1]["type"] == "done" and "Joe Munene" in events[-1]["answer"]
     assert eng._model is None
+
+
+def test_honesty_and_limits_intents_route():
+    cases = {
+        "are you accurate?": "accuracy", "should I trust your answers": "accuracy",
+        "what's the weather": "live_data", "what stocks should I buy": "live_data",
+        "?": "clarify", "where do I start with cybersecurity": "learning",
+        "I want to learn pentesting": "learning",
+    }
+    for message, kind in cases.items():
+        assert identity.intent(message) == kind, message
+
+
+def test_security_questions_are_not_captured_by_new_intents():
+    for message in ("how does a weather station get hacked", "weather API key leaked in github",
+                    "how do I start a pentest report", "what is a CTF", "what is a CVE"):
+        assert identity.intent(message) is None, message
+
+
+def test_small_talk_replies_match_the_message():
+    from ghostlm.app.engine import small_talk_reply
+    assert small_talk_reply("thanks").startswith("You're welcome")
+    assert small_talk_reply("bye").startswith("Bye")
+    assert small_talk_reply("hi").startswith("Hi, I'm GhostLM")
