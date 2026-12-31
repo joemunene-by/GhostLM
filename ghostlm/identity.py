@@ -42,6 +42,17 @@ _INTENTS = [
                   r"|what (kind of )?(questions|things) can i ask"
                   r"|are you (any )?(good|useful))"
                   r"( for me| for us| exactly| here| then| right now| today)?[\s?.!]*$"),
+    ("accuracy", r"\b(are you|how) (accurate|reliable|correct|right)\b|\b(should|can|could) i (trust|rely on|believe)\b"
+                 r"|\bdo you (make mistakes|get things wrong|hallucinate)\b"),
+    ("live_data", r"\b(what'?s|what is|how'?s|how is) the (weather|forecast)\b|\bweather (today|tomorrow|like|outside|now|forecast)\b"
+                  r"|\b(is it|will it|going to|gonna) rain\b|\bwhat (time|day|date) is it\b|\btoday'?s date\b"
+                  r"|\b(latest|today'?s|breaking|current) news\b|\b(stock|share) price\b|\bstocks? (should|to) (i )?buy\b"
+                  r"|\bwhat (stocks?|shares?|crypto) should i buy\b|\blive scores?\b|\bcan you (browse|search the web|go online)\b"),
+    ("clarify", r"^[?!.\s]+$|^(huh|what|hmm+|eh)[?!.\s]*$"),
+    ("learning", r"\b(where (do|should|can) i (start|begin)|how (do|should|can) i (get started|begin|start out|get into|learn))\b"
+                 r"( with| in| learning| on)?\s+(cyber\w*|security|hacking|pentest\w*|penetration testing|ctfs?)\b"
+                 r"|\b(i want to|i'd like to|help me) (learn|get into|study|start)\b( learning)?\s+(cyber\w*|security|hacking|pentest\w*|penetration testing|ctfs?)\b"
+                 r"|\b(best|good) (ctf|hacking|security) (platform|site|course)s?\b.*\b(beginner|start|new)"),
     ("who", r"\bwho are you\b|\bwhat('s| is) your name\b|\b(tell me|talk) about yourself\b"
             r"|\bwhat are you( exactly| then| anyway)?[\s?.!]*$"
             r"|\bintroduce yourself\b|\bwho am i (talking|speaking|chatting) (to|with)\b"),
@@ -82,6 +93,18 @@ def answer(kind: str, model_key: Optional[str] = None) -> str:
         "training": ("I was pretrained from scratch on a mix of cybersecurity text (CVEs, MITRE ATT&CK, CWE, "
                      "security writeups), code, math and general web text, then tuned for chat. I was trained "
                      f"{f['trained']}."),
+        "accuracy": ("I can be wrong. For CVEs, ATT&CK, CWE and the security concepts in my index I answer from the "
+                     "source and show it, so you can check it. Outside my sources I'm a small model and much less "
+                     "reliable, so verify anything important against official documentation."),
+        "live_data": ("I can't see live information: no internet, so no weather, date, news, prices or scores. "
+                      "I also don't give investment advice. I can explain the concepts behind it if that helps."),
+        "clarify": ("What would you like to know? You can ask me about a CVE, an ATT&CK technique, a CWE, a "
+                    "security concept, or a piece of code."),
+        "learning": ("A common path: learn how networks work (TCP/IP, DNS, HTTP) and get comfortable on the Linux "
+                     "command line, pick up one scripting language such as Python, then study core security concepts "
+                     "like the OWASP Top 10, CWE and MITRE ATT&CK. Practise only on systems you're allowed to test: "
+                     "capture-the-flag events and practice labs such as picoCTF, OverTheWire, TryHackMe and Hack The "
+                     "Box are built for that. Ask me about any of those concepts and I'll answer from my sources."),
         "abilities": ("Ask me about a CVE, an ATT&CK technique, a CWE or a security concept and I'll answer from "
                       "my sources with citations. I can also help with code, math and general questions, though "
                       "I'm a small model, so check anything important."),
@@ -99,6 +122,12 @@ _QUESTIONS = {
                "are you made by OpenAI?", "are you a fine-tune of another model?"],
     "size": ["how big are you?", "how many parameters do you have?", "what's your parameter count?"],
     "training": ["how were you trained?", "what were you trained on?", "what's your training data?"],
+    "accuracy": ["are you accurate?", "should I trust your answers?", "how reliable are you?", "do you make mistakes?"],
+    "live_data": ["what's the weather?", "what time is it?", "what stocks should I buy?", "what's today's news?",
+                  "can you browse the web?"],
+    "clarify": ["?", "huh?", "hmm"],
+    "learning": ["where do I start with cybersecurity?", "I want to learn pentesting", "how do I get into hacking?",
+                 "what's the best ctf platform for beginners?"],
     "abilities": ["what can you do?", "what are you good at?", "how can you help me?"],
 }
 
