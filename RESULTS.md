@@ -10,7 +10,7 @@ The generalist pivot is measured with `scripts/scorecard.py`, which scores a che
 
 **Peer reference band (50-360M class, published zero-shot %):** random 25; Pythia-160M ARC-Easy 43.5 / ARC-Challenge 18.8; ~111M OpenBookQA 27.8 / ARC-Easy 34.8; SmolLM2-360M ARC-Challenge 36.6. "Competitive for 50-100M": ARC-Easy 35-45%, OpenBookQA 25-35%.
 
-**ghost-base, published as GhostLM-base-2b (348.8M, from scratch, Kaggle T4, 30,000 steps, about 7.9B tokens over 2.0B unique, final val_loss 3.8658), scored 2026-12-29** on the full sets, 4 permutations, bootstrap 95% CI:
+**ghost-base, published as GhostLM-base-2b (348.8M, from scratch, Kaggle T4, 30,000 steps, about 123M tokens, final val_loss 3.8658; an earlier version said 7.9B, which counted gradient accumulation that never fetched extra data), scored 2026-12-29** on the full sets, 4 permutations, bootstrap 95% CI:
 
 | Benchmark | n | ghost-base (349M) | 95% CI | vs random | ghost-small-gen (45M) |
 |---|---:|---:|---:|:--:|---:|

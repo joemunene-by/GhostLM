@@ -22,7 +22,7 @@ As of 2026-12-29.
 | | |
 |---|---|
 | **Published models** | [`GhostLM-base-2b`](https://huggingface.co/Ghostgim/GhostLM-base-2b), 349M parameters, base pretrained. [`ghost-small-gen`](https://huggingface.co/Ghostgim/ghost-small-gen), 45M parameters |
-| **Latest run** | `ghost-base` finished its 30,000-step pretrain from scratch: about 7.9B tokens seen, final validation loss 3.8658 (perplexity about 47.7) |
+| **Latest run** | `ghost-base` finished its 30,000-step pretrain from scratch: about 123M tokens seen, final validation loss 3.8658 (perplexity about 47.7). An earlier version of this page said 7.9B; the Batch row under ghost-base explains why |
 | **Hardware** | ghost-base trained on a single free Kaggle Tesla T4 in resumable chunks. Smaller models train on a 16 GB Mac mini M4 |
 | **Next** | Chat SFT on ghost-base, and a short continued pretrain that adds the code and cybersecurity data the base mix left out, each measured before and after |
 | **Tests** | 662, run on Python 3.10 and 3.13 in CI |
@@ -93,8 +93,8 @@ python -m ghostlm.app --port 8091
 | Context | 1,024 tokens |
 | Tokenizer | GPT-2 BPE plus 7 special tokens |
 | Optimizer | NorMuon with cautious weight decay, warmup-stable-decay schedule (2,000-step warmup, final 20% linear decay), peak LR 3e-4 |
-| Batch | 262,144 tokens per step (micro-batch 4, gradient accumulation 64, context 1,024) |
-| Budget | 30,000 steps, about 7.9B tokens (about 3.9 passes over 2.0B unique tokens) |
+| Batch | 4,096 tokens per step (batch 4, context 1,024). The run also set gradient accumulation 64, but the trainer splits one batch into that many pieces rather than fetching more, so it added no data |
+| Budget | 30,000 steps, about 123M tokens (about 6% of the 2.0B-token corpus) |
 | Parameters | 348.8M trainable (tied input and output embeddings) |
 
 Design notes are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/ghost_base_spec.md](docs/ghost_base_spec.md).
@@ -117,7 +117,7 @@ flowchart LR
 
 The phase plan lives in [`scripts/background/phases.py`](scripts/background/phases.py). Each phase resumes from its own checkpoints, so the run survives pauses, crashes and reboots. Setup and operating notes are in [docs/mac_background_training.md](docs/mac_background_training.md).
 
-Measured on the M4, ghost-base trains at about 775 tokens per second with MLX, against about 410 with PyTorch MPS. Peak trainer memory is 8.7 GB. The published ghost-base run used a free Kaggle Tesla T4 instead, at about 4.9 seconds per 262K-token step, in 11-hour chunks that resume from the previous chunk's checkpoint.
+Measured on the M4, ghost-base trains at about 775 tokens per second with MLX, against about 410 with PyTorch MPS. Peak trainer memory is 8.7 GB. The published ghost-base run used a free Kaggle Tesla T4 instead, at about 4.9 seconds per 4,096-token step (about 840 tokens per second), in 11-hour chunks that resume from the previous chunk's checkpoint.
 
 ## Corpus
 
