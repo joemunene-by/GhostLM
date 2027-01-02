@@ -142,3 +142,14 @@ def test_gradient_checkpointing_skipped_in_eval_and_cache():
         logits, _, kv = model(x[:, t:t + 1], past_kv=kv, use_cache=True)
         pieces.append(logits)
     assert torch.allclose(full, torch.cat(pieces, dim=1), atol=1e-4)
+
+
+def test_trainer_rejects_batch_smaller_than_accumulation():
+    import pytest
+    from ghostlm.config import GhostLMConfig
+    from ghostlm.model import GhostLM
+    from ghostlm.trainer import GhostTrainer
+    cfg = GhostLMConfig(n_layers=1, d_model=32, n_heads=2, d_ff=64, vocab_size=64, context_length=16,
+                        batch_size=4, grad_accum_steps=64, device="cpu")
+    with pytest.raises(ValueError, match="multiple of grad_accum_steps"):
+        GhostTrainer(GhostLM(cfg), cfg)

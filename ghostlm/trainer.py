@@ -151,6 +151,12 @@ class GhostTrainer:
         # State
         self.step = 0
         self.accum_steps = getattr(config, 'grad_accum_steps', 4)
+        if self.accum_steps > 1 and config.batch_size % self.accum_steps:
+            # batch_size is the whole per-step batch and train_step splits it into
+            # accum_steps micro-batches; a smaller batch is not accumulated at all.
+            raise ValueError(
+                f"batch_size ({config.batch_size}) must be a multiple of grad_accum_steps "
+                f"({self.accum_steps}); for micro-batch m use batch_size = m * grad_accum_steps")
         self.best_val_loss = float("inf")
         self.log: list = []
         # Set from a signal handler; the loop saves a checkpoint and exits cleanly.
